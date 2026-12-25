@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Rebuilds docs/demo.gif. The panel in the clip is drawn by the app's own
 # Panel.swift / ShotStore.swift; everything around it comes from main.swift.
-# Needs ffmpeg (brew install ffmpeg).
+# Needs macOS 26 or later (Liquid Glass), a Retina display and ffmpeg (brew install ffmpeg).
 #   ./tools/demo/make_demo.sh [out.gif]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -14,7 +14,7 @@ swiftc -O -swift-version 5 \
   Sources/ScreencaptureSettings.swift Sources/Sweep.swift \
   tools/demo/samples.swift tools/demo/main.swift \
   -framework AppKit -framework Carbon -framework QuickLookThumbnailing \
-  -module-cache-path build/obj/cache -o "$WORK/boarddemo"
+  -module-cache-path "$WORK/cache" -o "$WORK/boarddemo"
 
 # Drawn at 2x and scaled down, so text looks like a Retina recording.
 "$WORK/boarddemo" tools/demo/assets "$WORK" \

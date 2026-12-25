@@ -1,21 +1,22 @@
 // Draws the README demo clip. The panel is Boardshot's real PanelController
-// (compiled from Sources/), rendered off-screen; the desktop, windows, cursor
-// and chat around it are drawn here. Raw 2x RGBA frames go to stdout for ffmpeg.
+// (compiled from Sources/) in a real window parked outside the screen, so macOS
+// draws its glass; the desktop, windows, cursor and chat around it are drawn
+// here. Raw 2x RGBA frames go to stdout for ffmpeg.
 //
 //   boarddemo <assets dir> <work dir> | ffmpeg …     (see make_demo.sh)
 import AppKit
-import CoreImage
 
 let assets = URL(fileURLWithPath: CommandLine.arguments[1])
 let work = URL(fileURLWithPath: CommandLine.arguments[2])
 let shotsDir = work.appendingPathComponent("shots")
 
-UserDefaults.standard.set("en", forKey: "lang")
-UserDefaults.standard.set(false, forKey: "showHoverPreview")
+// The same settings on every Mac. This domain wins over saved ones and is never written to disk.
+UserDefaults.standard.setVolatileDomain(
+    ["lang": "en", "boardColumns": 4, "oldestFirst": false, "AppleAccentColor": 4], forName: UserDefaults.argumentDomain)
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-app.appearance = NSAppearance(named: .darkAqua)
+app.appearance = NSAppearance(named: .aqua)
 
 let W: CGFloat = 1280, H: CGFloat = 800, scale: CGFloat = 2, fps = 25.0
 let full = CGRect(x: 0, y: 0, width: W, height: H)
@@ -281,7 +282,7 @@ func chat(active: Bool, target: Bool = false, attached: Bool = false, sent: CGFl
     }
 }
 
-// MARK: - Boardshot's real panel, rendered off-screen
+// MARK: - Boardshot's real panel, in a window outside the screen
 
 try? FileManager.default.removeItem(at: shotsDir)
 try! FileManager.default.createDirectory(at: shotsDir, withIntermediateDirectories: true)
@@ -296,64 +297,96 @@ func child<T>(_ o: Any, _ name: String) -> T {
     Mirror(reflecting: o).children.first { $0.label == name }!.value as! T
 }
 
+let outside = CGPoint(x: -9000, y: -9000)
+/// The clip's desktop, behind the windows being captured, for their glass to pick up.
+let backdrop = NSWindow(contentRect: CGRect(origin: outside, size: full.size), styleMask: .borderless, backing: .buffered, defer: false)
+backdrop.contentView = NSImageView(image: NSImage(cgImage: render(full.size, scale: scale) {
+    draw(browserDesktop, in: full); browserWindow(step: 2, active: false); chat(active: false)
+}, size: full.size))
+
+/// Parks a window over the backdrop, `r` being its place in the clip.
+func park(_ w: NSWindow, at r: CGRect) {
+    w.setFrame(CGRect(x: outside.x + r.minX, y: outside.y + H - r.maxY, width: r.width, height: r.height), display: true)
+    w.orderFrontRegardless()
+}
+
+/// The backdrop with `w` on it, as macOS composites them. CALayer.render(in:) leaves glass out.
+/// The call is gone from the Swift SDK but still works, and needs no permission for our own windows.
+func capture(_ w: NSWindow) -> CGImage {
+    typealias Capture = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
+    RunLoop.main.run(until: Date().addingTimeInterval(1))
+    var ids = [w, backdrop].map { UnsafeRawPointer(bitPattern: UInt($0.windowNumber)) }
+    guard let f = dlsym(dlopen(nil, RTLD_NOW), "CGWindowListCreateImageFromArray"),
+          let img = unsafeBitCast(f, to: Capture.self)(.null, CFArrayCreate(nil, &ids, 2, nil), 0)?.takeRetainedValue()
+              // The corner thumbnail's shadow reaches past the right edge.
+              .cropping(to: CGRect(x: 0, y: 0, width: W * scale, height: H * scale)),
+          img.width == Int(W * scale), img.height == Int(H * scale) else {
+        FileHandle.standardError.write(Data("Couldn't capture the panel at 2x. Is a Retina display on?\n".utf8))
+        exit(1)
+    }
+    return render(full.size, scale: scale) { draw(img, in: full) }   // to sRGB
+}
+
+// The panel has keyboard focus in the app; look that way without taking it from the user.
+let yes: @convention(block) (AnyObject) -> Bool = { _ in true }
+for name in ["isKeyWindow", "hasKeyAppearance"] {
+    class_replaceMethod(ClipPanel.self, NSSelectorFromString(name), imp_implementationWithBlock(yes), "B@:")
+}
 let controller = PanelController(store: ShotStore(folder: shotsDir))
 let panel: ClipPanel = child(controller, "panel")
 let grid: GridView = child(controller, "grid")
-// Vibrant grey turns nearly black off-screen; this is how it looks in the app.
-(child(controller, "hintLabel") as NSTextField).textColor = NSColor.white.withAlphaComponent(0.4)
-panel.setFrameOrigin(NSPoint(x: -8000, y: -8000))
-panel.orderFrontRegardless()
-grid.selectionIndexPaths = [IndexPath(item: 0, section: 0)]
-RunLoop.main.run(until: Date().addingTimeInterval(2.5))   // thumbnails load
-panel.contentView!.layoutSubtreeIfNeeded()
-panel.displayIfNeeded()
-CATransaction.flush()
-RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+// Same placement as PanelController.positionOnActiveScreen, flipped.
+let panelRect: CGRect = {
+    let s = panel.frame.size
+    return CGRect(x: (visible.midX - s.width / 2).rounded(), y: (visible.midY - visible.height * 0.08 - s.height / 2).rounded(),
+                  width: s.width, height: s.height)
+}()
+backdrop.orderFrontRegardless()
+park(panel, at: panelRect)
+RunLoop.main.run(until: Date().addingTimeInterval(2))   // thumbnails load
 
-let panelSize = panel.frame.size
-/// The first three cells (newest shot first), from the panel's top-left.
-let cellsInPanel: [CGRect] = (0..<3).map {
-    let v = grid.item(at: IndexPath(item: $0, section: 0))!.view
-    let f = v.convert(v.bounds, to: nil)
-    return CGRect(x: f.minX, y: panelSize.height - f.maxY, width: f.width, height: f.height)
-}
-/// The panel with its first `count` shots selected.
+/// The screen with the panel's first `count` shots selected.
 func panelImage(selected count: Int) -> CGImage {
     grid.selectionIndexPaths = Set((0..<count).map { IndexPath(item: $0, section: 0) })
-    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-    panel.displayIfNeeded()
-    CATransaction.flush()
-    let ctx = CGContext(data: nil, width: Int(panelSize.width * scale), height: Int(panelSize.height * scale),
-                        bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    ctx.scaleBy(x: scale, y: scale)
-    // The visual-effect material renders as flat grey off-screen, so hide its own
-    // layers (the ones not backing a subview) and draw the blur in drawPanel().
-    let root = panel.contentView!.layer!
-    let viewLayers = Set(panel.contentView!.subviews.compactMap { $0.layer.map(ObjectIdentifier.init) })
-    for l in root.sublayers ?? [] where !viewLayers.contains(ObjectIdentifier(l)) { l.isHidden = true }
-    root.backgroundColor = nil
-    root.contents = nil
-    root.render(in: ctx)
-    return ctx.makeImage()!
+    return capture(panel)
 }
 let panelOne = panelImage(selected: 1), panelAll = panelImage(selected: 3)
-
-// Same placement as PanelController.positionOnActiveScreen, flipped.
-let panelRect = CGRect(x: visible.midX - panelSize.width / 2,
-                       y: visible.midY - visible.height * 0.08 - panelSize.height / 2,
-                       width: panelSize.width, height: panelSize.height).integral
-let cells = cellsInPanel.map { $0.offsetBy(dx: panelRect.minX, dy: panelRect.minY) }
-
-func drawPanel(_ image: CGImage, over backdrop: CGImage) {
-    withShadow(40, 0.5, dy: 18) { fill(panelRect, .black, radius: 14) }
-    clipped(panelRect, radius: 14) {
-        draw(backdrop, in: full)
-        fill(panelRect, rgb(0x1E1F22, 0.84))
-        draw(image, in: panelRect)
-    }
-    stroke(panelRect, rgb(0xFFFFFF, 0.14), radius: 14)
+/// The first three cells (newest shot first).
+let cells: [CGRect] = (0..<3).map {
+    let v = grid.item(at: IndexPath(item: $0, section: 0))!.view
+    let f = v.convert(v.bounds, to: nil)
+    return CGRect(x: panelRect.minX + f.minX, y: panelRect.maxY - f.maxY, width: f.width, height: f.height)
 }
+panel.orderOut(nil)
+
+// Same size, place and look as CornerThumb: glass showing 5 points around the picture.
+let thumb: CGRect = {
+    let s = min(210 / selection.width, 140 / selection.height)
+    let sz = CGSize(width: (selection.width * s + 10).rounded(), height: (selection.height * s + 10).rounded())
+    return CGRect(x: visible.maxX - sz.width - 20, y: visible.maxY - sz.height - 20, width: sz.width, height: sz.height)
+}()
+/// What the thumbnail and its shadow cover: only the chat and the wallpaper, which stay the same meanwhile.
+let thumbArea = thumb.insetBy(dx: -40, dy: -40).intersection(full)
+let thumbImages: [CGImage] = newShots.map { shot in
+    let content = NSView(frame: CGRect(origin: .zero, size: thumb.size))
+    let picture = NSImageView(image: NSImage(cgImage: shot, size: selection.size))
+    picture.imageScaling = .scaleProportionallyUpOrDown
+    picture.wantsLayer = true
+    picture.layer?.cornerRadius = 10
+    picture.layer?.cornerCurve = .continuous
+    picture.layer?.masksToBounds = true
+    picture.frame = content.bounds.insetBy(dx: 5, dy: 5)
+    content.addSubview(picture)
+    let w = NSPanel(contentRect: content.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    w.backgroundColor = .clear
+    w.isOpaque = false
+    w.hasShadow = true
+    w.contentView = boardSurface(holding: content, radius: 14)
+    park(w, at: thumb)
+    defer { w.orderOut(nil) }
+    return capture(w).cropping(to: thumbArea.applying(CGAffineTransform(scaleX: scale, y: scale)))!
+}
+backdrop.orderOut(nil)
 
 // MARK: - Pointer
 
@@ -433,18 +466,6 @@ func scene(_ key: String, desktop: CGImage, _ windows: () -> Void) -> CGImage {
     return img
 }
 
-let blurred: CGImage = {
-    let ci = CIImage(cgImage: scene("inactive", desktop: browserDesktop) { browserWindow(step: 2, active: false); chat(active: false) })
-    return CIContext().createCGImage(ci.clampedToExtent().applyingGaussianBlur(sigma: 60).cropped(to: ci.extent), from: ci.extent)!
-}()
-
-/// Same size and place as CornerThumb.show.
-let thumb: CGRect = {
-    let s = min(220 / selection.width, 150 / selection.height)
-    let sz = CGSize(width: selection.width * s, height: selection.height * s)
-    return CGRect(x: visible.maxX - sz.width - 20, y: visible.maxY - sz.height - 20, width: sz.width, height: sz.height)
-}()
-
 func progress(_ t: Double, _ start: Double, _ length: Double) -> CGFloat {
     let x = max(0, min(1, (t - start) / length))
     return CGFloat(1 - pow(1 - x, 3))
@@ -472,19 +493,10 @@ func frame(_ t: Double) {
     }
     // Each new shot replaces the last one's thumbnail, as in the app.
     if t < tPanel, let i = captures.lastIndex(where: { t >= $0.done + thumbDelay }) {
-        let r = thumb
-        grouped {
-            let ctx = NSGraphicsContext.current!.cgContext
-            ctx.setAlpha(CGFloat(min(1, (t - captures[i].done - thumbDelay) / 0.18)))
-            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-            withShadow(18, 0.4, dy: 6) { fill(r, .white, radius: 10) }
-            clipped(r, radius: 10) { draw(newShots[i], in: r) }
-            stroke(r, rgb(0x000000, 0.12), radius: 10, width: 0.5)
-            ctx.endTransparencyLayer()
-        }
+        draw(thumbImages[i], in: thumbArea, alpha: CGFloat(min(1, (t - captures[i].done - thumbDelay) / 0.18)))
     }
     let dragging = t >= tDrag + 0.08 && t < tDrop
-    if t >= tPanel && !dragging && t < tDrop { drawPanel(t < tRange ? panelOne : panelAll, over: blurred) }
+    if t >= tPanel && !dragging && t < tDrop { draw(t < tRange ? panelOne : panelAll, in: full) }
 
     for c in captures { keycap("⇧ ⌘ 4", t, from: c.press - 0.08, to: c.press + 0.85) }
     keycap("⇧ ⌘ Space", t, from: tPanel - 0.12, to: tPanel + 0.7)
@@ -494,7 +506,7 @@ func frame(_ t: Double) {
     if dragging {   // the pictures lift out of their cells and gather under the pointer
         let gather = progress(t, tDrag + 0.08, 0.35)
         for i in 0..<3 {   // the one under the pointer goes on top
-            let img = newShots[2 - i], cell = cells[i].insetBy(dx: 4, dy: 4), size = selection.size
+            let img = newShots[2 - i], cell = cells[i], size = selection.size
             let s = min(cell.width / size.width, cell.height / size.height)
             let back = CGFloat(2 - i)
             let x = cell.midX + (cells[2].midX - back * 9 - cell.midX) * gather, y = cell.midY - back * 9 * gather
@@ -516,7 +528,7 @@ func frame(_ t: Double) {
     }
 }
 
-let stills = [1.8, 2.6, 3.64, 4.4, 5.52, 6.2, 7.8, 8.6, 9.6, 12.4].map { ($0 * fps).rounded() }
+let stills = [1.8, 2.6, 3.64, 4.4, 5.52, 6.2, 7.2, 7.8, 8.2, 8.6, 9.6, 12.4].map { ($0 * fps).rounded() }
 for i in 0..<Int(duration * fps) {
     autoreleasepool {
         let img = render(full.size, scale: scale) { frame(Double(i) / fps) }

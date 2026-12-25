@@ -65,7 +65,7 @@ States: `welcome`, `confirm`, `thumbnail`, `try`, `try-done`, `done`, `done-decl
 ./tools/demo/make_demo.sh
 ```
 
-Needs ffmpeg (`brew install ffmpeg`). The panel in the clip is drawn by the real `Panel.swift`; the desktop, windows and cursor around it come from `tools/demo/main.swift`, the sample screenshots from `tools/demo/samples.swift`. The photos in `tools/demo/assets/` are AI-generated. Still frames for checking land in `build/demo/`.
+Needs macOS 26 or later, a Retina display, **Reduce Transparency** off and ffmpeg (`brew install ffmpeg`). The panel in the clip is the real one from `Panel.swift`, opened in a window outside the screen so that macOS draws its glass, then captured (no Screen Recording permission needed); the desktop, windows and cursor around it come from `tools/demo/main.swift`, the sample screenshots from `tools/demo/samples.swift`. The photos in `tools/demo/assets/` are AI-generated. Still frames for checking land in `build/demo/`.
 
 ## Making a release (maintainers)
 

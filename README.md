@@ -12,7 +12,7 @@
   English · [ภาษาไทย](docs/i18n/README.th.md)
 </div>
 
-<p align="center"><img src="docs/demo.gif" width="800" alt="Take a screenshot, press Shift-Command-Space, drag it into a chat"></p>
+<p align="center"><img src="docs/demo.gif" width="800" alt="Take three screenshots, press Shift-Command-Space, select all three and drag them into a chat"></p>
 
 Take a screenshot the way you always do, press `⇧⌘Space`, and drag it straight into Slack, Figma, a chat or an issue. No digging through Finder, and no pile of files on your Desktop.
 
@@ -23,9 +23,9 @@ Take a screenshot the way you always do, press `⇧⌘Space`, and drag it straig
 
 - **Every shot in one panel.** `⇧⌘Space` opens it: hover to preview, drag into any app, copy, or trash.
 - **Your usual shortcuts.** `⌘⇧3`, `⌘⇧4` and `⌘⇧5` work as before, but save to `~/Pictures/Boardshot` instead of the Desktop. You can also capture by tapping the trackpad with four fingers.
-- **Files right away.** Boardshot's corner thumbnail doesn't hold the file back like the Mac's does. Click it to mark up a screenshot or trim a recording; right-click for more.
+- **Files right away.** Boardshot's corner thumbnail doesn't hold the file back like the Mac's does. Click it to open a screenshot in Preview or trim a recording; right-click for Markup and more.
 - **Brings in old ones.** Move screenshots your Mac left on the Desktop into Boardshot with one button.
-- **Easy to undo.** Quit the app, or untick one checkbox, and your Mac's own screenshot settings come back.
+- **Easy to undo.** Quit the app, or turn off one switch, and your Mac's own screenshot settings come back.
 - **Private.** No account, no analytics. It only goes online to check for updates.
 
 Works on macOS 14 or later, Apple Silicon and Intel.
@@ -46,32 +46,36 @@ Boardshot isn't notarized by Apple (that needs a paid developer account), so mac
 
 | Action | How |
 |---|---|
-| Open / close the panel | `⇧⌘Space` (change it in Settings) or click the camera icon in the menu bar |
+| Open / close the panel | `⇧⌘Space` (change it in Settings) or click the Boardshot icon in the menu bar |
 | Take a screenshot from the trackpad | Tap with four fingers (turn it on in Settings) |
 | Preview a shot larger | Hover over it (can be turned off in Settings) |
 | Select several | `⌘`-click, `⇧`-click, `⌘A`, or drag over empty space |
+| Clear the selection | **✕** button in the panel header |
 | Use a shot | Drag it into another app; the panel closes by itself |
-| Copy | `⌘C` |
+| Copy | `⌘C`, or the **Copy** button in the panel header |
 | Open in Preview | Double-click or `Return` |
-| Move to Trash | `⌫` |
-| Delete all | Trash button in the panel header (asks first) |
+| Move to Trash | `⌫`, or trash button → **Delete Selected** (doesn't ask) |
+| Delete all | Trash button → **Delete All…** (asks first) |
 | Bring in screenshots from the Desktop | **Import N from Desktop** in the panel header, shown when there are any (asks first) |
+| Make thumbnails larger or smaller | Magnifier buttons in the panel header |
+| Show oldest or newest first | Arrow button in the panel header |
 | Move the panel | Drag the header |
-| Close | `Esc` or click elsewhere |
+| Close | `Esc` or click elsewhere (in settings, `Esc` goes back to your screenshots first) |
 
 The corner thumbnail after a capture:
 
 | Action | How |
 |---|---|
 | Use it | Drag it into another app |
-| Mark up a screenshot | Click it (opens the Mac's Markup; **Done** saves over the file) |
+| Open a screenshot in Preview | Click it |
+| Mark up a screenshot | Right-click → **Markup** (**Done** saves over the file) |
 | Trim a recording | Click it, drag the yellow handles, then **Trim** |
-| More (save a copy, open in Preview, show in Finder, delete…) | Right-click |
+| More (save a copy, open in another app, show in Finder, delete…) | Right-click |
 | Dismiss | Swipe right, or wait 5 seconds |
 
 ## Settings
 
-Open from the menu bar icon → **Settings…**, the gear button in the panel, or `⌘,` while the panel is open.
+Settings open inside the panel: click the gear button, press `⌘,` while the panel is open, or choose **Settings…** from the menu bar icon. Click the gear again or press `Esc` to go back.
 
 - **Open shortcut**: any combination with `⌘`, `⌃` or `⌥`
 - **Four-finger tap**: off (default), or the same as `⌘⇧3`, `⌘⇧4` or `⌘⇧5`. The first two need Screen Recording permission, which macOS may ask for again after an update
@@ -84,7 +88,7 @@ Open from the menu bar icon → **Settings…**, the gear button in the panel, o
 
 Boardshot asks first. If you say yes, it changes the same things you'd find under **Options** in `⇧⌘5`: screenshots are saved as files in `~/Pictures/Boardshot`, and the floating thumbnail is replaced by Boardshot's own (unless you keep the Mac's).
 
-Your own settings are remembered and put back whenever you quit Boardshot or untick **Keep screenshots in Boardshot**. Nothing else on your Mac is touched.
+Your own settings are remembered and put back whenever you quit Boardshot or turn off **Keep screenshots in Boardshot**. Nothing else on your Mac is touched.
 
 <details>
 <summary>Exactly which settings</summary>
@@ -107,7 +111,7 @@ Nothing is restarted, so screenshots keep working while this happens. If Boardsh
 Only if you ask. When your old screenshot folder (usually the Desktop) holds screenshots or screen recordings, the welcome window offers to import them, and the panel shows **Import N from Desktop**. Importing moves them into `~/Pictures/Boardshot`. Only files your Mac made by capturing the screen are moved; everything else stays where it is.
 
 **I already save screenshots to a custom folder. What happens to that setting?**
-Boardshot remembers it and puts it back when you untick **Keep screenshots in Boardshot**.
+Boardshot remembers it and puts it back when you turn off **Keep screenshots in Boardshot**.
 
 **Does Boardshot send anything over the internet?**
 Only the update check, which reads [`appcast.xml`](appcast.xml) from this repo. You can turn automatic checks off in Settings.
