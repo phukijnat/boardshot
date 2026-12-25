@@ -6,7 +6,7 @@ BUNDLE_ID="io.github.phukijnat.boardshot"
 GITHUB_REPO="phukijnat/boardshot"
 
 # Version shown to users (CFBundleShortVersionString). release.sh updates this line.
-VERSION="0.4.1"
+VERSION="0.5.0"
 
 # Languages built into the app, each a Resources/<code>.lproj folder. Add a code
 # here to release it. To try one without releasing: LANGUAGES="en th" tools/build.sh
