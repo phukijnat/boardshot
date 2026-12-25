@@ -5,6 +5,11 @@
 ## 0.5.1
 
 - After an update, Boardshot now tells you it is back and running in the menu bar.
+- New in 0.5.0, if you are coming from an older version: a new look for the whole app, with larger pictures, new icons, and Settings inside the Boardshot window.
+- 0.5.0: take a screenshot by tapping the trackpad with four fingers. It is off until you turn it on in Settings.
+- 0.5.0: click the corner thumbnail to open a screenshot in Preview. Markup is in its right-click menu.
+- 0.5.0: new buttons to copy, clear the selection, resize the pictures and show the oldest first. The trash button can delete only the selected screenshots.
+- 0.5.0: Boardshot is in English only for now.
 
 ## 0.5.0
 
