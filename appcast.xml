@@ -4,6 +4,25 @@
     <title>Boardshot</title>
     <!-- ITEMS -->
     <item>
+      <title>0.5.0</title>
+      <pubDate>Fri, 25 Dec 2026 12:24:54 +0000</pubDate>
+      <sparkle:version>500</sparkle:version>
+      <sparkle:shortVersionString>0.5.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<ul>
+<li>Take a screenshot by tapping the trackpad with four fingers. Choose in Settings whether the tap works like ⌘⇧3, ⌘⇧4 or ⌘⇧5; it is off until you do. The first two need Screen Recording permission for the tap. The keyboard shortcuts work as before.</li>
+<li>A new look: new app and menu bar icons, and a roomier Boardshot window with larger pictures. The corner thumbnail and the welcome window match it.</li>
+<li>Clicking a screenshot's corner thumbnail now opens it in Preview. Markup is still there: right-click the thumbnail.</li>
+<li>Settings open inside the Boardshot window: click the gear, and again (or press Esc) to go back to where you were.</li>
+<li>New buttons in the Boardshot window: copy the selected screenshots, clear the selection, make the pictures larger or smaller, and show the oldest first. The trash button now lets you choose between deleting the selected screenshots and all of them.</li>
+<li>A new update window in the same look, with the download's progress. You will see it from the next update on.</li>
+<li>After an update, Boardshot tells you it is back in the menu bar and shows what is new.</li>
+<li>Boardshot is now in English only; the Thai interface is gone for now.</li>
+</ul>
+]]></description>
+      <enclosure url="https://github.com/phukijnat/boardshot/releases/download/v0.5.0/Boardshot-0.5.0.dmg" length="3074007" type="application/octet-stream" sparkle:edSignature="+crLmp9oRN57w0wZzghadlSxkWbLPaHB68kL30riEjns+Scu68gAiqG8HejRNhjfoGrvEabi2YKlavoqV7HlCg=="/>
+    </item>
+    <item>
       <title>0.4.1</title>
       <pubDate>Sat, 21 Nov 2026 09:34:21 +0000</pubDate>
       <sparkle:version>401</sparkle:version>
