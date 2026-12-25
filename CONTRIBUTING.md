@@ -55,7 +55,7 @@ To check how a step looks without resetting your settings, run the built binary 
 BOARDSHOT_ONBOARDING_PREVIEW=thumbnail build/Boardshot.app/Contents/MacOS/Boardshot
 ```
 
-States: `welcome`, `confirm`, `thumbnail`, `try`, `try-done`, `done`, `done-declined`, `done-approval`. Add `BOARDSHOT_PREVIEW_DARK=1` for dark mode, or `BOARDSHOT_PREVIEW_LANG=<code>` for another language in the build. To go through it for real, use **Settings → Show Welcome Again**.
+States: `welcome`, `confirm`, `thumbnail`, `try`, `try-done`, `done`, `done-declined`, `done-approval`, `whats-new`. Add `BOARDSHOT_PREVIEW_DARK=1` for dark mode, or `BOARDSHOT_PREVIEW_LANG=<code>` for another language in the build. To go through it for real, use **Settings → Show Welcome Again**.
 
 ## README demo GIF
 

@@ -5,14 +5,20 @@ import ServiceManagement
 /// pick the thumbnail, has them take one screenshot, and shows how to open
 /// Boardshot again. Four steps in one window; closing it early changes nothing
 /// that wasn't agreed to, and it comes back on the next launch.
+/// After a big update the same window shows one page of what's new instead.
 final class OnboardingController: NSObject, NSWindowDelegate {
-    enum Step: Int { case welcome, thumbnail, tryIt, done }
+    enum Step: Int { case welcome, thumbnail, tryIt, done, whatsNew }
+
+    /// The release `whatsNewStep` describes. Anyone updating from an older one
+    /// sees it once. Change both together.
+    static let newsVersion = "0.5.0"
 
     // Hooks into the app. A preview (screenshots of each step for docs) sets none.
     var onKeep: (() -> Void)?           // "Keep screenshots in Boardshot" on, applied
     var onDecline: (() -> Void)?        // leave the screenshot folder where it is
     var onThumbChanged: (() -> Void)?   // Prefs.thumbStyle changed, apply it
     var onShowSettings: (() -> Void)?
+    var onOpenBoard: (() -> Void)?      // from What's New
     var onFinish: ((_ openPanel: Bool, _ autoUpdate: Bool) -> Void)?
     var shortcutWorks = true
     var autoUpdateOn = true
@@ -69,6 +75,8 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         }
         rebuild()
         window?.center()
+        // Comes up by itself after an update, so it leaves the keyboard with the app in use.
+        if step == .whatsNew { window?.orderFrontRegardless(); return }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
@@ -96,7 +104,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
     @objc private func rebuild() {
         guard let window else { return }
-        window.title = tr("Welcome to \(AppInfo.name)")
+        window.title = step == .whatsNew ? tr("What's New in \(AppInfo.name)") : tr("Welcome to \(AppInfo.name)")
 
         let root = NSView(frame: NSRect(x: 0, y: 0, width: width, height: height))
         let body: NSView
@@ -107,6 +115,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         case .thumbnail: (body, buttons) = thumbnailStep()
         case .tryIt: (body, buttons) = tryStep()
         case .done: (body, buttons) = doneStep()
+        case .whatsNew: (body, buttons) = whatsNewStep()
         }
 
         let lang = NSSegmentedControl(labels: Lang.available.map(Lang.label), trackingMode: .selectOne,
@@ -120,7 +129,9 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
         let buttonRow = NSStackView(views: buttons)
         buttonRow.spacing = 10
-        let footer = NSStackView(views: [dots, NSView(), buttonRow])
+        let lead = step == .whatsNew
+            ? LinkButton(title: tr("See all changes"), target: self, action: #selector(openReleasePage)) : dots
+        let footer = NSStackView(views: [lead, NSView(), buttonRow])
         footer.orientation = .horizontal
 
         // Centred, and scrolls if a step is ever taller than the window.
@@ -376,7 +387,60 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         return (body, [back, start])
     }
 
+    private func whatsNewStep() -> (NSView, [NSButton]) {
+        let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 72).isActive = true
+
+        let turnOn = NSButton(title: tr("Turn On…"), target: self, action: #selector(turnOnTap))
+        turnOn.bezelStyle = .rounded
+        let box = Box(views: [
+            news("sparkles", tr("A new look"), tr("Larger pictures, and Settings inside the window.")),
+            news("hand.tap", tr("Four-finger tap"), tr("Take a screenshot from the trackpad."), turnOn),
+            news("photo", tr("Click the corner thumbnail"), tr("It opens in Preview. Right-click it for Markup.")),
+            news("square.grid.2x2", tr("New buttons"), tr("Copy, resize, sort, or delete only what you selected.")),
+        ], spacing: 14)
+        box.widthAnchor.constraint(equalToConstant: Self.bodyWidth).isActive = true
+        let body = column([
+            icon,
+            title(tr("What's New in \(AppInfo.name)")),
+            text(tr("Updated to version \(AppInfo.version). \(AppInfo.name) is running in the menu bar."),
+                 width: Self.bodyWidth, center: true),
+            box,
+        ], spacing: 8, gap: (after: 2, size: 18))
+        return (body, [button(tr("Open \(AppInfo.name)"), #selector(openBoard))])
+    }
+
+    private func news(_ name: String, _ head: String, _ detail: String, _ action: NSButton? = nil) -> NSView {
+        let icon = symbol(name, size: 20, color: .controlAccentColor)
+        icon.widthAnchor.constraint(equalToConstant: 30).isActive = true
+        let words = NSStackView(views: [heading(head, size: 14), text(detail, width: action == nil ? 430 : 330)])
+        words.orientation = .vertical
+        words.alignment = .leading
+        words.spacing = 1
+        let row = NSStackView(views: [icon, words])
+        row.spacing = 12
+        if let action {
+            row.addView(action, in: .trailing)
+            row.widthAnchor.constraint(equalToConstant: Self.bodyWidth - 40).isActive = true
+        }
+        return row
+    }
+
     // MARK: Actions
+
+    @objc private func openReleasePage() { NSWorkspace.shared.open(AppInfo.releasePage) }
+
+    @objc private func turnOnTap() {
+        window?.close()
+        onShowSettings?()
+    }
+
+    @objc private func openBoard() {
+        window?.close()
+        onOpenBoard?()
+    }
 
     @objc private func langChanged(_ sender: NSSegmentedControl) {
         let l = Lang.available[sender.selectedSegment]
@@ -415,6 +479,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         case .thumbnail: step = .welcome
         case .tryIt: step = .thumbnail
         case .done: step = declined ? .welcome : .tryIt
+        case .whatsNew: break
         }
         rebuild()
     }
@@ -630,13 +695,13 @@ private final class Dot: NSView {
 
 /// Rounded panel behind a group of views.
 private final class Box: NSView {
-    init(views: [NSView]) {
+    init(views: [NSView], spacing: CGFloat = 8) {
         super.init(frame: .zero)
         wantsLayer = true
         let s = NSStackView(views: views)
         s.orientation = .vertical
         s.alignment = .leading
-        s.spacing = 8
+        s.spacing = spacing
         s.translatesAutoresizingMaskIntoConstraints = false
         addSubview(s)
         NSLayoutConstraint.activate([
@@ -806,6 +871,7 @@ enum OnboardingPreview {
         case "thumbnail": step = .thumbnail
         case "try", "try-done": step = .tryIt
         case "done", "done-declined", "done-approval": step = .done
+        case "whats-new": step = .whatsNew
         default: step = .welcome
         }
         c.show(at: step)

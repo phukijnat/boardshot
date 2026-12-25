@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // Decide before Sparkle marks this launch (see needsOnboarding).
         let firstRun = Prefs.needsOnboarding()
-        let updated = Prefs.noteVersion() && !firstRun
+        let updatedFrom = Prefs.noteVersion()
 
         store = ShotStore(folder: Self.folder)
         ExitGuard.start()
@@ -98,7 +98,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             a.addButton(withTitle: tr("Close"))
             if a.runModal() == .alertFirstButtonReturn { panel.openSettings() }
         }
-        if updated { Updater.shared.showUpdated() }
+        // Say the update worked: the app comes back with only its menu bar icon.
+        if !firstRun, let updatedFrom {
+            if updatedFrom.isOlder(than: OnboardingController.newsVersion) { showWhatsNew() } else { Updater.shared.showUpdated() }
+        }
     }
 
     /// With the app gone, the Mac goes back to the user's own screenshot
@@ -174,6 +177,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if openPanel { self?.panel.show() }
         }
         o.show()
+    }
+
+    private func showWhatsNew() {
+        let o = onboarding ?? OnboardingController()
+        onboarding = o
+        o.onShowSettings = { [weak self] in self?.panel.openSettings() }
+        o.onOpenBoard = { [weak self] in self?.panel.show() }
+        o.show(at: .whatsNew)
     }
 
     private func tellOnboarding(about shot: Shot) {

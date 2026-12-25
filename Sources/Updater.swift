@@ -32,7 +32,7 @@ final class Updater: NSObject {
         set { updater.automaticallyChecksForUpdates = newValue }
     }
 
-    /// After an update the app comes back with only its menu bar icon, so say it worked.
+    /// For an update without a What's New page of its own.
     func showUpdated() { window.showUpdated() }
 
     @objc func checkForUpdates() {

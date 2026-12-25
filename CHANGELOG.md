@@ -2,15 +2,6 @@
 
 `release.sh` turns the bullet list under each version into the release notes users see in the update window.
 
-## 0.5.1
-
-- After an update, Boardshot now tells you it is back and running in the menu bar.
-- New in 0.5.0, if you are coming from an older version: a new look for the whole app, with larger pictures, new icons, and Settings inside the Boardshot window.
-- 0.5.0: take a screenshot by tapping the trackpad with four fingers. It is off until you turn it on in Settings.
-- 0.5.0: click the corner thumbnail to open a screenshot in Preview. Markup is in its right-click menu.
-- 0.5.0: new buttons to copy, clear the selection, resize the pictures and show the oldest first. The trash button can delete only the selected screenshots.
-- 0.5.0: Boardshot is in English only for now.
-
 ## 0.5.0
 
 - Take a screenshot by tapping the trackpad with four fingers. Choose in Settings whether the tap works like ⌘⇧3, ⌘⇧4 or ⌘⇧5; it is off until you do. The first two need Screen Recording permission for the tap. The keyboard shortcuts work as before.
@@ -19,6 +10,7 @@
 - Settings open inside the Boardshot window: click the gear, and again (or press Esc) to go back to where you were.
 - New buttons in the Boardshot window: copy the selected screenshots, clear the selection, make the pictures larger or smaller, and show the oldest first. The trash button now lets you choose between deleting the selected screenshots and all of them.
 - A new update window in the same look, with the download's progress. You will see it from the next update on.
+- After an update, Boardshot tells you it is back in the menu bar and shows what is new.
 - Boardshot is now in English only; the Thai interface is gone for now.
 
 ## 0.4.1

@@ -268,14 +268,12 @@ enum Prefs {
         return true
     }
 
-    /// Notes the version now running; true on the first launch after an update.
-    /// 0.5.0 and earlier noted nothing, so no note counts as an update too:
-    /// ask only when this is not a first run.
-    static func noteVersion(_ now: String = AppInfo.version) -> Bool {
-        let last = d.string(forKey: "lastVersion")
+    /// Notes the version now running. After an update, returns the version it
+    /// came from: "0" when nothing was noted, as before 0.5.0 (or on a first run).
+    static func noteVersion(_ now: String = AppInfo.version) -> String? {
+        let last = d.string(forKey: "lastVersion") ?? "0"
         d.set(now, forKey: "lastVersion")
-        guard let last else { return true }
-        return now.compare(last, options: .numeric) == .orderedDescending
+        return last.isOlder(than: now) ? last : nil
     }
 
     private static func changed() {
@@ -288,4 +286,9 @@ enum Prefs {
 func tr(_ english: String.LocalizationValue) -> String {
     let bundle = Bundle.main.path(forResource: Prefs.lang, ofType: "lproj").flatMap(Bundle.init(path:))
     return String(localized: english, bundle: bundle ?? .main)
+}
+
+extension String {
+    /// Compares version numbers: "0.5.9" is older than "0.5.10".
+    func isOlder(than other: String) -> Bool { compare(other, options: .numeric) == .orderedAscending }
 }

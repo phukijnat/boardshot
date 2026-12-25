@@ -153,3 +153,13 @@
 "Updated to version %@. %@ is running in the menu bar." = "อัปเดตเป็นเวอร์ชัน %@ แล้ว %@ อยู่บนแถบเมนู";
 "Installing. %@ will restart." = "กำลังติดตั้ง %@ จะเปิดใหม่เอง";
 "You're up to date. Version %@ is the newest." = "ใช้เวอร์ชันล่าสุดอยู่แล้ว (%@)";
+"What's New in %@" = "มีอะไรใหม่ใน %@";
+"See all changes" = "ดูทั้งหมด";
+"Turn On…" = "เปิดใช้…";
+"A new look" = "หน้าตาใหม่";
+"Larger pictures, and Settings inside the window." = "ภาพใหญ่ขึ้น และหน้าตั้งค่าอยู่ในหน้าต่างเดียวกัน";
+"Take a screenshot from the trackpad." = "แคปหน้าจอได้จากแทร็กแพด";
+"Click the corner thumbnail" = "คลิกรูปเล็กมุมจอ";
+"It opens in Preview. Right-click it for Markup." = "เปิดภาพใน Preview คลิกขวาเพื่อใช้ Markup";
+"New buttons" = "ปุ่มใหม่";
+"Copy, resize, sort, or delete only what you selected." = "คัดลอก ย่อขยาย เรียงลำดับ หรือลบเฉพาะภาพที่เลือก";

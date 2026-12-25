@@ -22,6 +22,7 @@ final class UpdateWindow: NSObject, SPUUserDriver {
     /// Shown once after an update. Leaves the keyboard with the app in use and
     /// closes by itself, but not under the pointer or while VoiceOver is on.
     func showUpdated() {
+        guard window == nil else { return }   // Sparkle is already showing something
         newVersion = ""
         notes = ""
         present(tr("Updated to version \(AppInfo.version). \(AppInfo.name) is running in the menu bar."), badge: .done,
@@ -40,9 +41,7 @@ final class UpdateWindow: NSObject, SPUUserDriver {
     }
 
     @objc private func openReleasePage() {
-        if let url = URL(string: "https://github.com/phukijnat/boardshot/releases/tag/v\(AppInfo.version)") {
-            NSWorkspace.shared.open(url)
-        }
+        NSWorkspace.shared.open(AppInfo.releasePage)
     }
 
     // MARK: SPUUserDriver
