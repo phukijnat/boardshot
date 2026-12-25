@@ -32,7 +32,7 @@ enum ThumbStyle: String, CaseIterable {
     var note: String {
         switch self {
         case .boardshot:
-            return tr("Shows in the bottom-right of the screen the mouse is on. The file is saved right away. Click to mark it up or trim a recording; right-click for more.")
+            return tr("Shows in the bottom-right of the screen the mouse is on. The file is saved right away. Click to open it in Preview or trim a recording; right-click for more.")
         case .macOS:
             return tr("The Mac's own thumbnail. The file reaches \(AppInfo.name) only after the thumbnail goes away (about 5 seconds, or swipe it away to save now). macOS may not show it for captures on a second display.")
         case .none:
@@ -43,7 +43,7 @@ enum ThumbStyle: String, CaseIterable {
     /// What it's good at, in one short line (first-launch cards).
     var pro: String {
         switch self {
-        case .boardshot: return tr("Lands in \(AppInfo.name) instantly. Drag it into an app, click to mark it up or trim a recording, right-click for more.")
+        case .boardshot: return tr("Lands in \(AppInfo.name) instantly. Drag it into an app, click to open it in Preview or trim a recording, right-click for more.")
         case .macOS: return tr("The Mac's own, as you know it.")
         case .none: return tr("Nothing pops up. Lands right away.")
         }

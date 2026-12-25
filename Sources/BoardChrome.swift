@@ -9,12 +9,12 @@ enum BoardMetrics {
     static let gear = CGPoint(x: 37, y: 32)
 }
 
-/// The board's surface: Liquid Glass on macOS 26 and later, the usual blurred
+/// The app's window surface: Liquid Glass on macOS 26 and later, the usual blurred
 /// panel material before that. macOS makes both solid under Reduce Transparency.
-func boardSurface(holding content: NSView) -> NSView {
+func boardSurface(holding content: NSView, radius: CGFloat = BoardMetrics.radius) -> NSView {
     func round(_ v: NSView) {
         v.wantsLayer = true
-        v.layer?.cornerRadius = BoardMetrics.radius
+        v.layer?.cornerRadius = radius
         v.layer?.cornerCurve = .continuous
         v.layer?.masksToBounds = true
     }
@@ -22,7 +22,7 @@ func boardSurface(holding content: NSView) -> NSView {
     #if compiler(>=6.2)
     if #available(macOS 26.0, *) {
         let glass = NSGlassEffectView()
-        glass.cornerRadius = BoardMetrics.radius
+        glass.cornerRadius = radius
         glass.contentView = content
         // Cuts off the glass's own shadow, which the window's edges would clip
         // to a square. The window's shadow follows the rounded shape instead.
@@ -34,12 +34,12 @@ func boardSurface(holding content: NSView) -> NSView {
         return clip
     }
     #endif
-    let blur = NSVisualEffectView()
+    let blur = NSVisualEffectView(frame: content.frame)
     blur.material = .hudWindow
     blur.blendingMode = .behindWindow
     blur.state = .active
     round(blur)
-    content.frame = blur.bounds
+    content.setFrameOrigin(.zero)
     content.autoresizingMask = [.width, .height]
     blur.addSubview(content)
     return blur

@@ -3,8 +3,8 @@ import UniformTypeIdentifiers
 
 /// Boardshot's own "floating thumbnail": after a screenshot, a small preview
 /// slides in at the bottom-right of the screen the mouse is on. The file is
-/// already saved, so it can be dragged out, clicked to edit (like the macOS
-/// thumbnail), right-clicked for more, or
+/// already saved, so it can be dragged out, clicked to open (or trim a
+/// recording), right-clicked for more, or
 /// closed at any moment without losing anything.
 final class CornerThumb: NSObject, NSDraggingSource {
     var onClick: ((URL) -> Void)?
@@ -25,7 +25,7 @@ final class CornerThumb: NSObject, NSDraggingSource {
     private let margin: CGFloat = 20
 
     override init() {
-        window = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+        window = NSPanel(contentRect: view.frame, styleMask: [.borderless, .nonactivatingPanel],
                          backing: .buffered, defer: true)
         super.init()
         window.level = .statusBar
@@ -33,7 +33,7 @@ final class CornerThumb: NSObject, NSDraggingSource {
         window.isOpaque = false
         window.hasShadow = true
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        window.contentView = view
+        window.contentView = boardSurface(holding: view, radius: 14)
         view.owner = self
     }
 
@@ -48,9 +48,11 @@ final class CornerThumb: NSObject, NSDraggingSource {
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         guard let vf = screen?.visibleFrame else { return }
 
-        let maxW: CGFloat = 220, maxH: CGFloat = 150
+        let edge = CornerThumbView.inset * 2
+        let maxW: CGFloat = 220 - edge, maxH: CGFloat = 150 - edge
         let s = min(maxW / image.size.width, maxH / image.size.height)
-        let size = NSSize(width: max(80, image.size.width * s), height: max(50, image.size.height * s))
+        let size = NSSize(width: max(80, (image.size.width * s + edge).rounded()),
+                          height: max(50, (image.size.height * s + edge).rounded()))
         let final = NSRect(x: vf.maxX - size.width - margin, y: vf.minY + margin,
                            width: size.width, height: size.height)
 
@@ -115,68 +117,78 @@ final class CornerThumb: NSObject, NSDraggingSource {
         timer?.invalidate()
         let menu = NSMenu()
         menu.autoenablesItems = false
-        func add(_ title: String, _ enabled: Bool = true, _ action: @escaping () -> Void) {
+        func add(_ title: String, _ symbol: String, _ enabled: Bool = true, _ action: @escaping () -> Void) {
             let item = NSMenuItem(title: title, action: #selector(MenuAction.run), keyEquivalent: "")
             let box = MenuAction(action)
             item.target = box
             item.representedObject = box   // the menu item keeps its target alive
             item.isEnabled = enabled
+            item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             menu.addItem(item)
         }
         let isMovie = UTType(filenameExtension: url.pathExtension)?.conforms(to: .movie) ?? false
 
-        add(tr("Save to Desktop")) { [weak self] in self?.saveCopy(url, to: .desktopDirectory) }
-        add(tr("Save to Documents")) { [weak self] in self?.saveCopy(url, to: .documentDirectory) }
-        add(tr("Save to Clipboard")) { [weak self] in self?.copyToClipboard(url) }
+        add(tr("Save to Desktop"), "desktopcomputer") { [weak self] in self?.saveCopy(url, to: .desktopDirectory) }
+        add(tr("Save to Documents"), "doc") { [weak self] in self?.saveCopy(url, to: .documentDirectory) }
+        add(tr("Save to Clipboard"), "doc.on.clipboard") { [weak self] in self?.copyToClipboard(url) }
         menu.addItem(.separator())
 
-        for (name, title) in [(NSSharingService.Name.composeEmail, "Mail"), (.composeMessage, "Messages")] {
+        for (name, title, symbol) in [(NSSharingService.Name.composeEmail, "Mail", "envelope"), (.composeMessage, "Messages", "message")] {
             let service = NSSharingService(named: name)
-            add(tr("Open in \(title)"), service?.canPerform(withItems: [url]) ?? false) { [weak self] in
+            add(tr("Open in \(title)"), symbol, service?.canPerform(withItems: [url]) ?? false) { [weak self] in
                 service?.perform(withItems: [url])
                 self?.hide()
             }
         }
-        let apps = isMovie ? [("com.apple.QuickTimePlayerX", "QuickTime Player"), ("com.apple.Photos", "Photos")]
-                           : [("com.apple.Preview", "Preview"), ("com.apple.Photos", "Photos")]
-        for (id, title) in apps {
-            guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { continue }
-            add(tr("Open in \(title)")) { [weak self] in
-                NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        let apps = isMovie ? [("com.apple.QuickTimePlayerX", "QuickTime Player", "play.rectangle"), ("com.apple.Photos", "Photos", "photo.on.rectangle")]
+                           : [("com.apple.Preview", "Preview", "photo"), ("com.apple.Photos", "Photos", "photo.on.rectangle")]
+        for (id, title, symbol) in apps {
+            guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) != nil else { continue }
+            add(tr("Open in \(title)"), symbol) { [weak self] in
+                Self.open(url, in: id)
                 self?.hide()
             }
         }
         menu.addItem(.separator())
 
         if Markup.canEdit(url) {
-            add("Markup") { [weak self] in
+            add("Markup", "pencil.tip.crop.circle") { [weak self] in
                 self?.hide()
                 self?.onMarkup?(url)
             }
         }
         if VideoTrim.canTrim(url) {
-            add(tr("Trim")) { [weak self] in
+            add(tr("Trim"), "scissors") { [weak self] in
                 self?.hide()
                 self?.onTrim?(url)
             }
         }
-        add(tr("Show in Finder")) { [weak self] in
+        add(tr("Show in Finder"), "folder") { [weak self] in
             NSWorkspace.shared.activateFileViewerSelecting([url])
             self?.hide()
         }
-        add(tr("Show in \(AppInfo.name)")) { [weak self] in
+        add(tr("Show in \(AppInfo.name)"), "square.grid.2x2") { [weak self] in
             self?.hide()
             self?.onShowInBoardshot?(url)
         }
-        add(tr("Delete")) { [weak self] in
+        add(tr("Delete"), "trash") { [weak self] in
             self?.hide()
             self?.onTrash?(url)
         }
-        add(tr("Close")) { [weak self] in self?.slideOut() }
+        add(tr("Close"), "xmark") { [weak self] in self?.slideOut() }
 
         NSMenu.popUpContextMenu(menu, with: event, for: view)
         // Nothing chosen (or the action ran without closing it): carry on as after a hover.
         if window.isVisible, window.alphaValue > 0 { restartTimer(2) }
+    }
+
+    /// Opens the file in the app with this bundle ID, or in its default app if that one is missing.
+    static func open(_ url: URL, in bundleID: String) {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
+            NSWorkspace.shared.open(url)
+            return
+        }
+        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
 
     /// Copies the file (Boardshot keeps its own), adding " 2", " 3"… if the name is taken.
@@ -207,7 +219,7 @@ final class CornerThumb: NSObject, NSDraggingSource {
         guard let url else { return }
         timer?.invalidate()
         let item = NSDraggingItem(pasteboardWriter: url as NSURL)
-        item.setDraggingFrame(view.bounds, contents: view.imageView.image)
+        item.setDraggingFrame(view.imageView.frame, contents: view.imageView.image)
         let session = view.beginDraggingSession(with: [item], event: event, source: self)
         session.animatesToStartingPositionsOnCancelOrFail = false
         DispatchQueue.main.async { self.window.alphaValue = 0 }
@@ -233,23 +245,24 @@ private final class MenuAction: NSObject {
 }
 
 private final class CornerThumbView: NSView {
+    /// Glass showing around the picture.
+    static let inset: CGFloat = 5
     weak var owner: CornerThumb?
     let imageView = NSImageView()
     private var downEvent: NSEvent?
     private var dragged = false
     private var scrollX: CGFloat = 0
 
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        layer?.cornerRadius = 10
-        layer?.masksToBounds = true
-        layer?.borderWidth = 1
-        layer?.borderColor = NSColor.white.withAlphaComponent(0.25).cgColor
+    init() {
+        super.init(frame: NSRect(x: 0, y: 0, width: 220, height: 150))
+        imageView.wantsLayer = true
+        imageView.layer?.cornerRadius = 10
+        imageView.layer?.cornerCurve = .continuous
+        imageView.layer?.masksToBounds = true
         imageView.imageScaling = .scaleProportionallyUpOrDown
         // Plain autoresizing, not Auto Layout: with constraints the image's own
         // size grew the window past the corner (and off the screen).
-        imageView.frame = bounds
+        imageView.frame = bounds.insetBy(dx: Self.inset, dy: Self.inset)
         imageView.autoresizingMask = [.width, .height]
         addSubview(imageView)
         addTrackingArea(NSTrackingArea(rect: .zero,

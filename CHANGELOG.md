@@ -5,7 +5,8 @@
 ## 0.5.0
 
 - Take a screenshot by tapping the trackpad with four fingers. Choose in Settings whether the tap works like ⌘⇧3, ⌘⇧4 or ⌘⇧5; it is off until you do. The first two need Screen Recording permission for the tap. The keyboard shortcuts work as before.
-- A new look: new app and menu bar icons, and a roomier Boardshot window with larger pictures.
+- A new look: new app and menu bar icons, and a roomier Boardshot window with larger pictures. The corner thumbnail and the welcome window match it.
+- Clicking a screenshot's corner thumbnail now opens it in Preview. Markup is still there: right-click the thumbnail.
 - Settings open inside the Boardshot window: click the gear, and again (or press Esc) to go back to where you were.
 - New buttons in the Boardshot window: copy the selected screenshots, clear the selection, make the pictures larger or smaller, and show the oldest first. The trash button now lets you choose between deleting the selected screenshots and all of them.
 - Boardshot is now in English only; the Thai interface is gone for now.

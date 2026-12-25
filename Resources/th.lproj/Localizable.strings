@@ -72,10 +72,10 @@
 "%@'s" = "ของ %@";
 "macOS" = "ของ macOS";
 "None" = "ไม่แสดง";
-"Shows in the bottom-right of the screen the mouse is on. The file is saved right away. Click to mark it up or trim a recording; right-click for more." = "ขึ้นที่มุมขวาล่างของจอที่เมาส์อยู่ ไฟล์เข้าทันที คลิกเพื่อขีดเขียน (Markup) หรือตัดวิดีโอ คลิกขวาดูตัวเลือกอื่น";
+"Shows in the bottom-right of the screen the mouse is on. The file is saved right away. Click to open it in Preview or trim a recording; right-click for more." = "ขึ้นที่มุมขวาล่างของจอที่เมาส์อยู่ ไฟล์เข้าทันที คลิกเพื่อเปิดใน Preview หรือตัดวิดีโอ คลิกขวาดูตัวเลือกอื่น";
 "The Mac's own thumbnail. The file reaches %@ only after the thumbnail goes away (about 5 seconds, or swipe it away to save now). macOS may not show it for captures on a second display." = "รูปเล็กของ Mac เอง ไฟล์จะเข้า %@ หลังรูปเล็กหายไป (ราว 5 วินาที หรือปัดออกเพื่อให้เข้าทันที) และ macOS อาจไม่แสดงรูปเล็กเมื่อแคปจากจอที่สอง";
 "No thumbnail. The file is saved right away." = "ไม่มีรูปเล็ก ไฟล์เข้าทันที";
-"Lands in %@ instantly. Drag it into an app, click to mark it up or trim a recording, right-click for more." = "ภาพเข้า %@ ทันที ลากไปใช้ได้เลย คลิกเพื่อขีดเขียน (Markup) หรือตัดวิดีโอ คลิกขวาดูตัวเลือกอื่น";
+"Lands in %@ instantly. Drag it into an app, click to open it in Preview or trim a recording, right-click for more." = "ภาพเข้า %@ ทันที ลากไปใช้ได้เลย คลิกเพื่อเปิดใน Preview หรือตัดวิดีโอ คลิกขวาดูตัวเลือกอื่น";
 "The Mac's own, as you know it." = "หน้าตาแบบเดิมของ Mac ที่คุ้นเคย";
 "Nothing pops up. Lands right away." = "ไม่มีอะไรเด้งขึ้นมา ภาพเข้าทันที";
 "Lands about 5 seconds later, or once you swipe it away. May not show on a second display." = "ภาพเข้าช้าราว 5 วินาที หรือจนกว่าจะปัดรูปเล็กทิ้ง และอาจไม่ขึ้นเมื่อแคปจากจอที่สอง";

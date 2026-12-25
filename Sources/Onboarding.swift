@@ -33,6 +33,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
     private let width: CGFloat = 600
     private let height: CGFloat = 500
+    private static let bodyWidth: CGFloat = 524
 
     init(preview: Bool = false) {
         self.preview = preview
@@ -58,6 +59,10 @@ final class OnboardingController: NSObject, NSWindowDelegate {
                              backing: .buffered, defer: false)
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
+            w.toolbar = NSToolbar()   // empty: moves the close button in from the round corner
+            w.toolbarStyle = .unifiedCompact
+            w.backgroundColor = .clear
+            w.isOpaque = false
             w.isReleasedWhenClosed = false
             w.delegate = self
             window = w
@@ -93,7 +98,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         guard let window else { return }
         window.title = tr("Welcome to \(AppInfo.name)")
 
-        let root = NSView()
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: width, height: height))
         let body: NSView
         let buttons: [NSButton]
         switch step {
@@ -118,24 +123,51 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         let footer = NSStackView(views: [dots, NSView(), buttonRow])
         footer.orientation = .horizontal
 
-        for v in [lang, body, footer] as [NSView] {
+        // Centred, and scrolls if a step is ever taller than the window.
+        let page = FlippedView()
+        page.addSubview(body)
+        let scroll = NSScrollView()
+        scroll.drawsBackground = false
+        scroll.automaticallyAdjustsContentInsets = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.verticalScrollElasticity = .none
+        scroll.documentView = page
+        let centred = body.centerYAnchor.constraint(equalTo: page.centerYAnchor, constant: -14)
+        centred.priority = .init(200)   // under `snug`, so centring never makes the page taller
+        let snug = page.heightAnchor.constraint(equalTo: scroll.contentView.heightAnchor)
+        snug.priority = .defaultLow
+
+        for v in [body, page] { v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [scroll, lang, footer] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(v)
         }
         NSLayoutConstraint.activate([
-            lang.topAnchor.constraint(equalTo: root.topAnchor, constant: 10),
-            lang.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
-            body.centerXAnchor.constraint(equalTo: root.centerXAnchor),
-            body.centerYAnchor.constraint(equalTo: root.centerYAnchor, constant: -22),
-            body.widthAnchor.constraint(equalToConstant: width - 80),
-            body.topAnchor.constraint(greaterThanOrEqualTo: lang.bottomAnchor, constant: 8),
-            body.bottomAnchor.constraint(lessThanOrEqualTo: footer.topAnchor, constant: -16),
-            footer.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 24),
-            footer.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -20),
-            footer.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -20),
+            lang.topAnchor.constraint(equalTo: root.topAnchor, constant: 11),
+            lang.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -18),
+            scroll.topAnchor.constraint(equalTo: root.topAnchor, constant: 34),
+            scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -16),
+            page.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            page.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            page.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
+            page.heightAnchor.constraint(greaterThanOrEqualTo: scroll.contentView.heightAnchor),
+            snug,
+            centred,
+            body.centerXAnchor.constraint(equalTo: page.centerXAnchor),
+            body.widthAnchor.constraint(equalToConstant: Self.bodyWidth),
+            body.topAnchor.constraint(greaterThanOrEqualTo: page.topAnchor, constant: 6),
+            body.bottomAnchor.constraint(lessThanOrEqualTo: page.bottomAnchor),
+            footer.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 26),
+            footer.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -22),
+            footer.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -22),
         ])
-        window.contentView = root
+        window.contentView = boardSurface(holding: root, radius: 26)
         window.setContentSize(NSSize(width: width, height: height))
+        root.layoutSubtreeIfNeeded()
+        page.scroll(.zero)
         // Return presses the primary button of this step ("Skip" is not one).
         let skipping = step == .tryIt && captured == nil
         window.defaultButtonCell = skipping ? nil : buttons.last?.cell as? NSButtonCell
@@ -144,21 +176,26 @@ final class OnboardingController: NSObject, NSWindowDelegate {
     private func welcomeStep() -> (NSView, [NSButton]) {
         let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
         icon.imageScaling = .scaleProportionallyUpOrDown
-        icon.widthAnchor.constraint(equalToConstant: 76).isActive = true
-        icon.heightAnchor.constraint(equalToConstant: 76).isActive = true
+        icon.widthAnchor.constraint(equalToConstant: 108).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 108).isActive = true
 
-        let box = Box(views: [
-            heading(tr("Let \(AppInfo.name) keep your screenshots?"), size: 14),
-            text(tr("\(AppInfo.name) can only show screenshots in its own folder (~/Pictures/\(AppInfo.name)), so it saves your Mac's screenshots there, and turns off the Mac's thumbnail so they land at once. Turn it off in Settings, or quit the app, and your old settings return."),
-                 width: width - 120),
+        let question = NSStackView(views: [
+            symbol("folder", size: 15, color: .controlAccentColor),
+            heading(tr("Let \(AppInfo.name) keep your screenshots?"), size: 15),
         ])
+        question.spacing = 10
+        let box = Box(views: [
+            question,
+            text(tr("\(AppInfo.name) can only show screenshots in its own folder (~/Pictures/\(AppInfo.name)), so it saves your Mac's screenshots there, and turns off the Mac's thumbnail so they land at once. Turn it off in Settings, or quit the app, and your old settings return."),
+                 width: Self.bodyWidth - 40),
+        ])
+        box.widthAnchor.constraint(equalToConstant: Self.bodyWidth).isActive = true
         let body = column([
             icon,
-            heading(tr("Welcome to \(AppInfo.name)"), size: 24),
-            text(tr("Every screenshot in one window. Bring it up, drag one out, or clear them away from the keyboard."),
-                 width: width - 120, center: true),
+            title(tr("Welcome to \(AppInfo.name)")),
+            intro(tr("Every screenshot in one window. Bring it up, drag one out, or clear them away from the keyboard.")),
             box,
-        ], spacing: 14, gap: (after: 2, size: 20))
+        ], spacing: 12, gap: (after: 2, size: 26))
 
         let later = button(tr("Keep My Current Folder"), #selector(askDecline))
         let keep = button(tr("Keep Screenshots in \(AppInfo.name)"), #selector(keep))
@@ -169,9 +206,8 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         let icon = symbol("exclamationmark.triangle.fill", size: 40, color: .systemOrange)
         let body = column([
             icon,
-            heading(tr("Keep your current folder?"), size: 22),
-            text(tr("Then \(AppInfo.name) can't see new screenshots, and its window stays empty until you turn this on in Settings."),
-                 width: width - 140, center: true),
+            title(tr("Keep your current folder?")),
+            intro(tr("Then \(AppInfo.name) can't see new screenshots, and its window stays empty until you turn this on in Settings.")),
         ], spacing: 14)
         let stay = button(tr("Keep Current Folder"), #selector(decline))
         let keep = button(tr("Keep Screenshots in \(AppInfo.name)"), #selector(keep))
@@ -190,7 +226,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         cards.spacing = 14
         cards.distribution = .fillEqually
         cards.alignment = .top
-        cards.widthAnchor.constraint(equalToConstant: width - 80).isActive = true
+        cards.widthAnchor.constraint(equalToConstant: Self.bodyWidth).isActive = true
 
         let noneTitle = current == .none
             ? tr("✓ No thumbnail")
@@ -198,9 +234,8 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         let none = LinkButton(title: noneTitle, target: self, action: #selector(pickNone))
 
         let body = column([
-            heading(tr("Choose the thumbnail after a capture"), size: 22),
-            text(tr("The small preview that pops up in the corner after ⇧⌘4."),
-                 width: width - 120, center: true),
+            title(tr("Choose the thumbnail after a capture")),
+            intro(tr("The small preview that pops up in the corner after ⇧⌘4.")),
             cards,
             none,
             note(tr("You can change this later in Settings.")),
@@ -216,10 +251,9 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         keys.setHuggingPriority(.required, for: .horizontal)
 
         var items: [NSView] = [
-            heading(tr("Try taking a screenshot"), size: 22),
+            title(tr("Try taking a screenshot")),
             keys,
-            text(tr("Press them together, then drag over any part of the screen."),
-                 width: width - 120, center: true),
+            intro(tr("Press them together, then drag over any part of the screen.")),
         ]
         if let captured {
             let img = NSImageView(image: captured)
@@ -231,7 +265,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
             img.heightAnchor.constraint(equalToConstant: 130).isActive = true
             let ok = NSStackView(views: [
                 symbol("checkmark.circle.fill", size: 18, color: .systemGreen),
-                heading(tr("Got it! This one is in \(AppInfo.name) now."), size: 14),
+                heading(tr("Got it! This one is in \(AppInfo.name) now."), size: 15),
             ])
             ok.spacing = 6
             items += [img, ok]
@@ -262,9 +296,11 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         if shortcutWorks {
             rows.append(row(keyCap, text(tr("Opens the \(AppInfo.name) window any time. Try it now."), width: 330)))
         } else {
-            let warn = text(tr("Another app uses this shortcut, so it can't open \(AppInfo.name)."),
-                            width: 330)
-            warn.textColor = .systemRed
+            let warn = NSStackView(views: [
+                symbol("exclamationmark.triangle.fill", size: 14, color: .systemOrange),
+                text(tr("Another app uses this shortcut, so it can't open \(AppInfo.name)."), width: 300),
+            ])
+            warn.spacing = 6
             let change = NSButton(title: tr("Change Shortcut…"), target: self, action: #selector(showSettings))
             change.bezelStyle = .rounded
             change.controlSize = .small
@@ -295,9 +331,9 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         if !Self.inApplications {
             login.isEnabled = false
             login.state = .off
-            loginItems.append(note(tr("Move the app to the Applications folder first to open it at login.")))
+            loginItems.append(note(tr("Move the app to the Applications folder first to open it at login."), center: false))
         } else if loginNeedsApproval {
-            loginItems.append(note(tr("macOS needs your OK first: turn on \(AppInfo.name) in System Settings → General → Login Items.")))
+            loginItems.append(note(tr("macOS needs your OK first: turn on \(AppInfo.name) in System Settings → General → Login Items."), center: false))
             let open = NSButton(title: tr("Open System Settings"), target: self, action: #selector(openLoginItems))
             open.bezelStyle = .rounded
             open.controlSize = .small
@@ -329,7 +365,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
         let body = column([
             symbol("checkmark.seal.fill", size: 40, color: .controlAccentColor),
-            heading(tr("You're all set"), size: 22),
+            title(tr("You're all set")),
             list,
         ], spacing: 14, gap: (after: 1, size: 22))
         let back = button(tr("Back"), #selector(goBack))
@@ -487,20 +523,28 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         return l
     }
 
+    private func title(_ s: String) -> NSTextField { heading(s, size: 27) }
+
+    /// The line under a step's title.
+    private func intro(_ s: String) -> NSTextField {
+        let l = text(s, width: 420, center: true)
+        l.font = .systemFont(ofSize: 15)
+        return l
+    }
+
     private func text(_ s: String, width: CGFloat, center: Bool = false) -> NSTextField {
         let l = NSTextField(wrappingLabelWithString: s)
-        l.font = .systemFont(ofSize: 13)
-        l.textColor = .secondaryLabelColor
+        l.font = .systemFont(ofSize: 13.5)
+        l.textColor = bodyColor
         l.alignment = center ? .center : .natural
         l.preferredMaxLayoutWidth = width
         l.isSelectable = false
         return l
     }
 
-    private func note(_ s: String) -> NSTextField {
-        let l = text(s, width: width - 140, center: true)
-        l.font = .systemFont(ofSize: 11)
-        l.textColor = .tertiaryLabelColor
+    private func note(_ s: String, center: Bool = true) -> NSTextField {
+        let l = text(s, width: center ? width - 140 : 330, center: center)
+        l.font = .systemFont(ofSize: 11.5)
         return l
     }
 
@@ -516,6 +560,13 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         let b = NSButton(title: title, target: self, action: action)
         b.bezelStyle = .rounded
         b.controlSize = .large
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            b.controlSize = .extraLarge
+            b.borderShape = .capsule
+        }
+        #endif
+        b.font = .systemFont(ofSize: 13, weight: .medium)
         return b
     }
 
@@ -526,7 +577,22 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
 // MARK: - Small views
 
-/// Text button that reads as a link: link colour, underlined, pointing-hand cursor.
+private final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
+}
+
+/// Running text. Secondary label is too faint on the glass and its boxes.
+private let bodyColor = NSColor(name: nil) { _ in .labelColor.withAlphaComponent(0.75) }
+
+/// Fill for the boxes on the glass, the same as the groups in Settings.
+private let boxFill = NSColor(name: nil) { look in
+    let dark = look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    let solid = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+    return dark ? NSColor(srgbRed: 0x34 / 255, green: 0x35 / 255, blue: 0x39 / 255, alpha: solid ? 1 : 0.78)
+                : NSColor(white: 1, alpha: solid ? 1 : 0.72)
+}
+
+/// Text button that reads as a link: underlined, pointing-hand cursor.
 private final class LinkButton: NSButton {
     convenience init(title: String, target: AnyObject, action: Selector) {
         self.init(frame: .zero)
@@ -535,7 +601,7 @@ private final class LinkButton: NSButton {
         isBordered = false
         setButtonType(.momentaryChange)
         attributedTitle = NSAttributedString(string: title, attributes: [
-            .foregroundColor: NSColor.linkColor,
+            .foregroundColor: NSColor.labelColor,
             .underlineStyle: NSUnderlineStyle.single.rawValue,
             .font: NSFont.systemFont(ofSize: 12),
         ])
@@ -558,7 +624,7 @@ private final class Dot: NSView {
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
         layer?.cornerRadius = 3.5
-        layer?.backgroundColor = (on ? NSColor.controlAccentColor : NSColor.tertiaryLabelColor).cgColor
+        layer?.backgroundColor = (on ? NSColor.controlAccentColor : NSColor.labelColor.withAlphaComponent(0.25)).cgColor
     }
 }
 
@@ -569,22 +635,23 @@ private final class Box: NSView {
         wantsLayer = true
         let s = NSStackView(views: views)
         s.orientation = .vertical
-        s.alignment = .centerX
-        s.spacing = 6
+        s.alignment = .leading
+        s.spacing = 8
         s.translatesAutoresizingMaskIntoConstraints = false
         addSubview(s)
         NSLayoutConstraint.activate([
-            s.topAnchor.constraint(equalTo: topAnchor, constant: 14),
-            s.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
-            s.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
-            s.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -18),
+            s.topAnchor.constraint(equalTo: topAnchor, constant: 20),
+            s.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -18),
+            s.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
+            s.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
         ])
     }
     required init?(coder: NSCoder) { fatalError() }
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
-        layer?.cornerRadius = 10
-        layer?.backgroundColor = NSColor.quaternaryLabelColor.withAlphaComponent(0.08).cgColor
+        layer?.cornerRadius = 16
+        layer?.cornerCurve = .continuous
+        layer?.backgroundColor = boxFill.cgColor
         layer?.borderWidth = 1
         layer?.borderColor = NSColor.separatorColor.cgColor
     }
@@ -673,7 +740,7 @@ private final class Card: NSView {
             m.textColor = color
             let t = NSTextField(wrappingLabelWithString: s)
             t.font = .systemFont(ofSize: 12)
-            t.textColor = .secondaryLabelColor
+            t.textColor = bodyColor
             t.isSelectable = false
             t.preferredMaxLayoutWidth = 200
             let r = NSStackView(views: [m, t])
@@ -710,11 +777,11 @@ private final class Card: NSView {
 
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
-        layer?.cornerRadius = 12
+        layer?.cornerRadius = 16
+        layer?.cornerCurve = .continuous
         layer?.borderWidth = selected ? 2 : 1
         layer?.borderColor = (selected ? NSColor.controlAccentColor : NSColor.separatorColor).cgColor
-        layer?.backgroundColor = (selected ? NSColor.controlAccentColor.withAlphaComponent(0.08)
-                                           : NSColor.quaternaryLabelColor.withAlphaComponent(0.05)).cgColor
+        layer?.backgroundColor = boxFill.cgColor
     }
 }
 
