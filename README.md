@@ -14,46 +14,40 @@
 
 <p align="center"><img src="docs/demo.gif" width="800" alt="Take a screenshot, press Shift-Command-Space, drag it into a chat"></p>
 
-Take a screenshot the way you always do, press `⇧⌘Space`, and drag it straight into Slack, Figma, a chat or an issue. No digging through Finder. Boardshot lives in your menu bar, keeps every shot in one folder, and keeps your Desktop clean as a bonus.
+Take a screenshot the way you always do, press `⇧⌘Space`, and drag it straight into Slack, Figma, a chat or an issue. No digging through Finder, and no pile of files on your Desktop.
 
 > [!NOTE]
 > **Beta.** Boardshot is new and still being tested. Things may break. Please [report bugs or ideas](https://github.com/phukijnat/boardshot/issues/new/choose).
 
 ## Features
 
-- **Quick panel.** `⇧⌘Space` opens every shot: hover to preview, drag into any app, copy, or trash.
-- **Same shortcuts, tidy Desktop.** `⌘⇧3`, `⌘⇧4` and `⌘⇧5` save to `~/Pictures/Boardshot` instead of the Desktop.
-- **Instant files, same thumbnail tricks.** Boardshot's own corner thumbnail replaces the system one, so the file is saved right away. Click it to mark up a screenshot (the Mac's Markup) or trim a recording; right-click for the Mac's usual choices (save to Desktop, open in Preview, show in Finder, delete…).
-- **Bring old ones in.** Screenshots your Mac left on the Desktop (say, taken while Boardshot was closed) show up as an **Import** button in the panel.
-- **Undo anytime.** Your original screenshot settings are saved and put back when you untick one checkbox or quit the app.
-- **Updates itself.** Tells you when a new version is out and installs it.
-- **Private.** No account, no analytics. The only network request is the update check.
-- Thai and English UI. Universal app for Apple Silicon and Intel, macOS 14 or later.
+- **Every shot in one panel.** `⇧⌘Space` opens it: hover to preview, drag into any app, copy, or trash.
+- **Your usual shortcuts.** `⌘⇧3`, `⌘⇧4` and `⌘⇧5` work as before, but save to `~/Pictures/Boardshot` instead of the Desktop. You can also capture by tapping the trackpad with four fingers.
+- **Files right away.** Boardshot's corner thumbnail doesn't hold the file back like the Mac's does. Click it to mark up a screenshot or trim a recording; right-click for more.
+- **Brings in old ones.** Move screenshots your Mac left on the Desktop into Boardshot with one button.
+- **Easy to undo.** Quit the app, or untick one checkbox, and your Mac's own screenshot settings come back.
+- **Private.** No account, no analytics. It only goes online to check for updates.
+
+Works on macOS 14 or later, Apple Silicon and Intel.
 
 ## Install
 
-1. [Download **Boardshot.dmg**](https://github.com/phukijnat/boardshot/releases/latest/download/Boardshot.dmg) (always the newest version). Older versions are on the [Releases](https://github.com/phukijnat/boardshot/releases) page.
-2. Open it and drag **Boardshot** into **Applications**.
-3. Open Boardshot from Applications.
-4. The first time it opens, a welcome window walks you through setup and asks before changing anything. You can see it again from **Settings → Show Welcome Again**.
+1. [Download **Boardshot.dmg**](https://github.com/phukijnat/boardshot/releases/latest/download/Boardshot.dmg), open it, and drag **Boardshot** into **Applications**.
+2. Open Boardshot from Applications. A welcome window walks you through setup and asks before changing anything.
 
-### "Apple could not verify Boardshot…"
-Boardshot isn't notarized by Apple (that needs a paid developer account), so macOS blocks it the first time. Click **Done**, not Move to Trash:
+### If macOS says "Boardshot" Not Opened
 
-<img src="docs/first-launch-done.png" width="260" alt="The 'Boardshot Not Opened' dialog with Done circled">
+Boardshot isn't notarized by Apple (that needs a paid developer account), so macOS blocks it the first time. You only do this once; updates from inside the app skip it.
 
-Then, once:
-
-- **macOS 15 or later:** click **Done**, then double-click **Open Anyway** in the installer window (or open **System Settings → Privacy & Security**), scroll down and click **Open Anyway** next to Boardshot, then confirm.
+- **macOS 15 or later:** click **Done** (not Move to Trash). Open **System Settings → Privacy & Security**, scroll to the bottom, click **Open Anyway** and confirm. The **Open Anyway** icon in the installer window takes you there.
 - **macOS 14:** right-click Boardshot in Applications, choose **Open**, then click **Open** again.
-
-Updates installed from inside the app don't need this step again.
 
 ## How to use
 
 | Action | How |
 |---|---|
 | Open / close the panel | `⇧⌘Space` (change it in Settings) or click the camera icon in the menu bar |
+| Take a screenshot from the trackpad | Tap with four fingers (turn it on in Settings) |
 | Preview a shot larger | Hover over it (can be turned off in Settings) |
 | Select several | `⌘`-click, `⇧`-click, `⌘A`, or drag over empty space |
 | Use a shot | Drag it into another app; the panel closes by itself |
@@ -79,14 +73,11 @@ The corner thumbnail after a capture:
 
 Open from the menu bar icon → **Settings…**, the gear button in the panel, or `⌘,` while the panel is open.
 
-- Shortcut to open the panel (must include `⌘`, `⌃` or `⌥`)
-- Language: Thai / English
-- Keep screenshots in Boardshot: on / off
-- Thumbnail after capture: Boardshot's (instant file, click to mark up or trim, right-click for more), macOS (the Mac's own; the file arrives once the thumbnail goes away, and it may not appear on a second display), or none
-- Larger preview when hovering a shot
-- Open at login
-- Show the menu bar icon
-- Check for updates automatically, or **Check Now**
+- **Open shortcut**: any combination with `⌘`, `⌃` or `⌥`
+- **Four-finger tap**: off (default), or the same as `⌘⇧3`, `⌘⇧4` or `⌘⇧5`. The first two need Screen Recording permission, which macOS may ask for again after an update
+- **Keep screenshots in Boardshot**: on or off
+- **Thumbnail after capture**: Boardshot's, the Mac's own (the file arrives once the thumbnail goes away, and it may not appear on a second display), or none
+- Larger preview on hover, open at login, menu bar icon, automatic update checks
 - **Show Welcome Again**: the first-launch window
 
 ## What Boardshot changes on your Mac

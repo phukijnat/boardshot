@@ -1,16 +1,13 @@
-// Renders the README demo GIF. The panel is Boardshot's real PanelController
-// (compiled from Sources/), drawn off-screen; the desktop, windows, cursor and
-// chat around it are drawn here.
+// Draws the README demo clip. The panel is Boardshot's real PanelController
+// (compiled from Sources/), rendered off-screen; the desktop, windows, cursor
+// and chat around it are drawn here. Raw 2x RGBA frames go to stdout for ffmpeg.
 //
-//   main <out.gif> <workdir>
+//   boarddemo <assets dir> <work dir> | ffmpeg …     (see make_demo.sh)
 import AppKit
 import CoreImage
-import ImageIO
-import UniformTypeIdentifiers
 
-let args = CommandLine.arguments
-let outURL = URL(fileURLWithPath: args[1])
-let work = URL(fileURLWithPath: args[2])
+let assets = URL(fileURLWithPath: CommandLine.arguments[1])
+let work = URL(fileURLWithPath: CommandLine.arguments[2])
 let shotsDir = work.appendingPathComponent("shots")
 
 UserDefaults.standard.set("en", forKey: "lang")
@@ -20,351 +17,316 @@ let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 app.appearance = NSAppearance(named: .darkAqua)
 
-// MARK: - Canvas & drawing helpers (top-left origin, points)
+let W: CGFloat = 1280, H: CGFloat = 800, scale: CGFloat = 2, fps = 25.0
+let full = CGRect(x: 0, y: 0, width: W, height: H)
+/// The part of the screen without menu bar and Dock, like NSScreen.visibleFrame.
+let visible = CGRect(x: 0, y: 25, width: W, height: 703)
 
-let W: CGFloat = 1280, H: CGFloat = 800
-let outScale: CGFloat = 0.875            // GIF is 1120 x 700
+let blue = rgb(0x0A84FF)
+let wallpaper = loadImage(assets.appendingPathComponent("wallpaper.jpg"))
+let photos = ["photo1.jpg", "photo2.jpg"].map { loadImage(assets.appendingPathComponent($0)) }
 
-func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> NSColor {
-    NSColor(srgbRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
-            blue: CGFloat(hex & 0xff) / 255, alpha: a)
-}
+// MARK: - Timeline (seconds)
 
-func fill(_ r: CGRect, _ c: NSColor, radius: CGFloat = 0) {
-    c.setFill()
-    NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius).fill()
-}
+// The story: someone needs this week's numbers for a meeting. Each number is on its own
+// site, in its own tab, so it takes three screenshots to collect them.
+struct Capture { let press, drag, done: Double }   // ⇧⌘4, drag starts, mouse up
+let captures = [Capture(press: 1.0, drag: 1.5, done: 2.05),
+                Capture(press: 2.9, drag: 3.35, done: 3.87),
+                Capture(press: 4.75, drag: 5.2, done: 5.72)]
+let clicks = [2.65, 4.45]   // the second and third tab
+let thumbDelay = 0.12   // until Boardshot's corner thumbnail starts to fade in
+let tPanel = 6.6        // ⇧⌘Space: the panel opens with the newest shot selected
+let tRange = 7.6        // ⇧-click selects the other two
+let tDrag = 8.1, tDrop = 9.2
+let tSend = 9.9         // Return posts the pictures
+let tReply = 10.9
+let duration = 12.8
 
-func text(_ s: String, _ p: CGPoint, _ size: CGFloat, _ color: NSColor,
-          weight: NSFont.Weight = .regular, mono: Bool = false) {
-    let font = mono ? NSFont.monospacedSystemFont(ofSize: size, weight: weight)
-                    : NSFont.systemFont(ofSize: size, weight: weight)
-    (s as NSString).draw(at: p, withAttributes: [.font: font, .foregroundColor: color])
-}
+// MARK: - Desktop
 
-func textWidth(_ s: String, _ size: CGFloat, weight: NSFont.Weight = .regular) -> CGFloat {
-    (s as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: weight)]).width
-}
-
-func withShadow(_ blur: CGFloat, _ alpha: CGFloat, dy: CGFloat = 8, _ body: () -> Void) {
-    NSGraphicsContext.saveGraphicsState()
-    let sh = NSShadow()
-    sh.shadowBlurRadius = blur
-    sh.shadowOffset = NSSize(width: 0, height: -dy)   // flipped: negative = down
-    sh.shadowColor = NSColor.black.withAlphaComponent(alpha)
-    sh.set()
-    body()
-    NSGraphicsContext.restoreGraphicsState()
-}
-
-/// Draws into a flipped bitmap of `size` points at `scale`, returns CGImage.
-func render(_ size: CGSize, scale: CGFloat, _ body: () -> Void) -> CGImage {
-    let w = Int(size.width * scale), h = Int(size.height * scale)
-    let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
-                        space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    ctx.translateBy(x: 0, y: CGFloat(h))
-    ctx.scaleBy(x: scale, y: -scale)
-    let g = NSGraphicsContext(cgContext: ctx, flipped: true)
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = g
-    body()
-    NSGraphicsContext.restoreGraphicsState()
-    return ctx.makeImage()!
-}
-
-func draw(_ img: CGImage, in r: CGRect, alpha: CGFloat = 1) {
-    let ns = NSImage(cgImage: img, size: r.size)
-    ns.draw(in: r, from: .zero, operation: .sourceOver, fraction: alpha, respectFlipped: true, hints: nil)
-}
-
-func savePNG(_ img: CGImage, _ url: URL) {
-    let d = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
-    CGImageDestinationAddImage(d, img, nil)
-    CGImageDestinationFinalize(d)
-}
-
-// MARK: - Scene pieces
-
-let dashRect = CGRect(x: 56, y: 82, width: 660, height: 500)
-let chatRect = CGRect(x: 770, y: 118, width: 450, height: 580)
-let chartRect = CGRect(x: dashRect.minX + 200, y: dashRect.minY + 150, width: 436, height: 316)
-let selRect = chartRect.insetBy(dx: -10, dy: -10)
-
-func windowChrome(_ r: CGRect, title: String) {
-    withShadow(28, 0.28, dy: 12) { fill(r, .white, radius: 12) }
-    NSGraphicsContext.saveGraphicsState()
-    NSBezierPath(roundedRect: r, xRadius: 12, yRadius: 12).addClip()
-    fill(CGRect(x: r.minX, y: r.minY, width: r.width, height: 40), rgb(0xF2F2F4))
-    fill(CGRect(x: r.minX, y: r.minY + 40, width: r.width, height: 1), rgb(0xDDDDE2))
-    NSGraphicsContext.restoreGraphicsState()
-    for (i, c) in [0xFF5F57, 0xFEBC2E, 0x28C840].enumerated() {
-        rgb(UInt32(c)).setFill()
-        NSBezierPath(ovalIn: CGRect(x: r.minX + 16 + CGFloat(i) * 20, y: r.minY + 14, width: 12, height: 12)).fill()
+func makeDesktop(_ menus: [String]) -> CGImage { render(full.size, scale: scale) {
+    drawCover(wallpaper, in: full)
+    // Menu bar: transparent since macOS 26
+    symbol("apple.logo", center: CGPoint(x: 24, y: 12), 14, .white, weight: .medium)
+    var x: CGFloat = 46
+    for (i, s) in menus.enumerated() {
+        x += text(s, CGPoint(x: x, y: 4), 13, .white, weight: i == 0 ? .bold : .medium) + 20
     }
-    let tw = textWidth(title, 13, weight: .semibold)
-    text(title, CGPoint(x: r.midX - tw / 2, y: r.minY + 11), 13, rgb(0x3A3A3C), weight: .semibold)
-}
+    let clock = "Wed 18 Nov  10:42"
+    x = W - 16 - textWidth(clock, 13, weight: .medium)
+    text(clock, CGPoint(x: x, y: 4), 13, .white, weight: .medium)
+    for s in ["switch.2", "magnifyingglass", "wifi", "battery.75percent"] {
+        x -= 32
+        symbol(s, center: CGPoint(x: x + 8, y: 12.5), 13, .white, weight: .medium)
+    }
+    x -= 32
+    let icon = MenuBarIcon.make()
+    NSImage(size: icon.size, flipped: false) { r in
+        icon.draw(in: r); NSColor.white.set(); r.fill(using: .sourceAtop); return true
+    }.draw(in: CGRect(x: x, y: 3.5, width: 18, height: 18), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
 
-func chartCard(_ r: CGRect) {
-    fill(r, .white, radius: 10)
-    rgb(0xE5E5EA).setStroke()
-    NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 10, yRadius: 10).stroke()
-    text("Weekly active users", CGPoint(x: r.minX + 20, y: r.minY + 16), 13, rgb(0x6E6E73), weight: .medium)
-    text("12,480", CGPoint(x: r.minX + 20, y: r.minY + 36), 30, rgb(0x1C1C1E), weight: .bold)
-    let pill = CGRect(x: r.minX + 136, y: r.minY + 46, width: 58, height: 22)
-    fill(pill, rgb(0x34C759, 0.15), radius: 11)
-    text("+18%", CGPoint(x: pill.minX + 11, y: pill.minY + 3), 12, rgb(0x248A3D), weight: .semibold)
-    let vals: [CGFloat] = [0.38, 0.45, 0.42, 0.55, 0.5, 0.62, 0.58, 0.7, 0.66, 0.78, 0.84, 0.95]
-    let base = r.maxY - 40, top = r.minY + 96
-    let gap: CGFloat = 10
-    let bw = (r.width - 40 - gap * CGFloat(vals.count - 1)) / CGFloat(vals.count)
-    for i in 0..<3 {
-        let y = top + CGFloat(i) * (base - top) / 3
-        fill(CGRect(x: r.minX + 20, y: y, width: r.width - 40, height: 1), rgb(0xF0F0F3))
+    // Dock
+    // The Mac's own app icons, read from this Mac. "Chat" is the made-up app in the clip.
+    let icons: [(String, Bool)] = [
+        ("/System/Library/CoreServices/Finder.app", true), ("/System/Applications/Apps.app", false), ("/Applications/Safari.app", true), ("Chat", true),
+        ("/System/Applications/Mail.app", false), ("/System/Applications/Calendar.app", false), ("/System/Applications/Notes.app", false),
+        ("/System/Applications/Music.app", true), ("/System/Applications/Photos.app", false),
+        ("/System/Applications/Utilities/Terminal.app", true), ("/System/Applications/System Settings.app", false)]
+        .filter { $0.0 == "Chat" || FileManager.default.fileExists(atPath: $0.0) }
+    let size: CGFloat = 46, gap: CGFloat = 8, pad: CGFloat = 8
+    let w = CGFloat(icons.count + 1) * (size + gap) - gap + 2 * pad + 14
+    let dock = CGRect(x: (W - w) / 2, y: H - 6 - size - 2 * pad, width: w, height: size + 2 * pad)
+    withShadow(14, 0.18, dy: 4) { fill(dock, rgb(0xFFFFFF, 0.28), radius: 22) }
+    fill(dock, rgb(0xDDE8EE, 0.18), radius: 22)
+    stroke(dock, rgb(0xFFFFFF, 0.35), radius: 22, width: 0.75)
+    var dx = dock.minX + pad
+    func tile(running: Bool, _ drawIcon: (CGRect) -> Void) {
+        drawIcon(CGRect(x: dx, y: dock.minY + pad, width: size, height: size))
+        if running { circle(CGPoint(x: dx + size / 2, y: dock.maxY - 3.5), 3.5, rgb(0x000000, 0.55)) }
+        dx += size + gap
     }
-    for (i, v) in vals.enumerated() {
-        let h = (base - top) * v
-        let x = r.minX + 20 + CGFloat(i) * (bw + gap)
-        fill(CGRect(x: x, y: base - h, width: bw, height: h), i == vals.count - 1 ? rgb(0x0A84FF) : rgb(0x0A84FF, 0.35), radius: 4)
+    func system(_ icon: NSImage, in r: CGRect) {   // these have an empty margin around the shape
+        icon.draw(in: r.insetBy(dx: -size * 0.11, dy: -size * 0.11), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
     }
-    for (i, m) in ["W1", "W4", "W8", "W12"].enumerated() {
-        let x = r.minX + 20 + CGFloat([0, 3, 7, 11][i]) * (bw + gap)
-        text(m, CGPoint(x: x + 2, y: base + 10), 11, rgb(0x8E8E93))
+    for (path, running) in icons {
+        tile(running: running) { r in
+            guard path == "Chat" else {
+                // Safari in /Applications is a link, which would add an alias arrow.
+                return system(NSWorkspace.shared.icon(forFile: (path as NSString).resolvingSymlinksInPath), in: r)
+            }
+            withShadow(4, 0.22, dy: 1.5) { fill(r, rgb(0x4B3BC9), radius: 11) }
+            clipped(r, radius: 11) { NSGradient(starting: rgb(0x7B6CF6), ending: rgb(0x4B3BC9))!.draw(in: r, angle: 90) }
+            symbol("bubble.left.and.bubble.right.fill", center: CGPoint(x: r.midX, y: r.midY), 21, .white, weight: .medium)
+        }
+    }
+    fill(CGRect(x: dx + 2, y: dock.minY + 12, width: 1, height: size - 8), rgb(0xFFFFFF, 0.4))
+    dx += 14 - gap / 2
+    tile(running: false) { system(NSImage(named: NSImage.trashEmptyName)!, in: $0) }
+} }
+let browserDesktop = makeDesktop(["Safari", "File", "Edit", "View", "History", "Bookmarks", "Window", "Help"])
+let chatDesktop = makeDesktop(["Chat", "File", "Edit", "View", "Channel", "Window", "Help"])
+
+// MARK: - Windows
+
+let browser = CGRect(x: 44, y: 52, width: 690, height: 632)
+let chatWin = CGRect(x: 770, y: 74, width: 466, height: 624)
+let card = CGRect(x: browser.midX - 280, y: browser.minY + 170, width: 560, height: 384)
+let selection = card.insetBy(dx: -10, dy: -10)
+let tabs: [CGRect] = (0..<3).map { CGRect(x: browser.minX + CGFloat($0) * browser.width / 3, y: browser.minY + 52, width: browser.width / 3, height: 36) }
+
+func window(_ r: CGRect, active: Bool, _ content: () -> Void) {
+    withShadow(active ? 34 : 20, active ? 0.38 : 0.22, dy: active ? 14 : 7) { fill(r, .white, radius: 16) }
+    clipped(r, radius: 16, content)
+    stroke(r.insetBy(dx: -0.5, dy: -0.5), rgb(0x000000, 0.16), radius: 16.5, width: 0.5)
+    for (i, c) in ([0xFF5F57, 0xFEBC2E, 0x28C840] as [UInt32]).enumerated() {
+        circle(CGPoint(x: r.minX + 24 + CGFloat(i) * 21, y: r.minY + 26), 13, active ? rgb(c) : rgb(0xCFCFD3))
     }
 }
 
-func dashboard() {
-    let r = dashRect
-    windowChrome(r, title: "Dashboard")
-    // sidebar
-    fill(CGRect(x: r.minX, y: r.minY + 41, width: 180, height: r.height - 41), rgb(0xF7F7F9))
-    NSGraphicsContext.saveGraphicsState()
-    for (i, s) in ["Overview", "Users", "Revenue", "Retention", "Settings"].enumerated() {
-        let y = r.minY + 64 + CGFloat(i) * 34
-        if i == 0 { fill(CGRect(x: r.minX + 10, y: y - 6, width: 160, height: 30), rgb(0x0A84FF, 0.12), radius: 7) }
-        fill(CGRect(x: r.minX + 22, y: y + 2, width: 14, height: 14), i == 0 ? rgb(0x0A84FF) : rgb(0xC7C7CC), radius: 4)
-        text(s, CGPoint(x: r.minX + 46, y: y), 13, i == 0 ? rgb(0x0A84FF) : rgb(0x3A3A3C), weight: i == 0 ? .semibold : .regular)
-    }
-    NSGraphicsContext.restoreGraphicsState()
-    text("Overview", CGPoint(x: r.minX + 200, y: r.minY + 60), 22, rgb(0x1C1C1E), weight: .bold)
-    for (i, (k, v)) in [("Sign-ups", "1,204"), ("Revenue", "$8.2k")].enumerated() {
-        let t = CGRect(x: r.minX + 200 + CGFloat(i) * 222, y: r.minY + 98, width: 214, height: 1)
-        _ = t
-        text("\(k)  ", CGPoint(x: r.minX + 330 + CGFloat(i) * 150, y: r.minY + 68), 12, rgb(0x8E8E93))
-        text(v, CGPoint(x: r.minX + 330 + CGFloat(i) * 150 + textWidth("\(k)  ", 12), y: r.minY + 66), 14, rgb(0x1C1C1E), weight: .semibold)
-    }
-    text("Last 12 weeks", CGPoint(x: r.minX + 200, y: r.minY + 118), 12, rgb(0x8E8E93))
-    chartCard(chartRect)
-}
+let sites: [(tab: String, url: String, icon: String, color: UInt32, title: String, value: String, note: String)] = [
+    ("Sales", "sales.example.com", "cart.fill", 0x2F6FED, "Sales this week", "$48,200", "Up 12% from last week"),
+    ("Visitors", "visitors.example.com", "person.2.fill", 0x1E9E62, "Visitors this week", "12,640", "Up 8% from last week"),
+    ("Reviews", "reviews.example.com", "star.fill", 0xF08A00, "Customer reviews", "4.8 out of 5", "316 new reviews this week"),
+]
 
-struct Msg { let who: String; let color: UInt32; let text: String }
-let msgs = [Msg(who: "Mai", color: 0xFF9F0A, text: "Morning! How did sign-ups go this week?"),
-            Msg(who: "Ken", color: 0x30B0C7, text: "Can someone share the latest chart?")]
-
-func chat(dropped: CGImage?, pop: CGFloat) {
-    let r = chatRect
-    windowChrome(r, title: "# team-updates")
-    var y = r.minY + 64
-    for m in msgs {
-        rgb(m.color).setFill()
-        NSBezierPath(ovalIn: CGRect(x: r.minX + 18, y: y, width: 34, height: 34)).fill()
-        text(String(m.who.prefix(1)), CGPoint(x: r.minX + 30, y: y + 8), 14, .white, weight: .bold)
-        text(m.who, CGPoint(x: r.minX + 64, y: y - 1), 13, rgb(0x1C1C1E), weight: .semibold)
-        text("10:4\(msgs.firstIndex { $0.who == m.who }! + 1)", CGPoint(x: r.minX + 70 + textWidth(m.who, 13, weight: .semibold), y: y + 1), 11, rgb(0x8E8E93))
-        text(m.text, CGPoint(x: r.minX + 64, y: y + 18), 13, rgb(0x3A3A3C))
-        y += 66
-    }
-    if let img = dropped {
-        let a = min(1, pop * 1.6)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current?.cgContext.setAlpha(a)
-        rgb(0x0A84FF).setFill()
-        NSBezierPath(ovalIn: CGRect(x: r.minX + 18, y: y, width: 34, height: 34)).fill()
-        text("Y", CGPoint(x: r.minX + 30, y: y + 8), 14, .white, weight: .bold)
-        text("You", CGPoint(x: r.minX + 64, y: y - 1), 13, rgb(0x1C1C1E), weight: .semibold)
-        text("10:43", CGPoint(x: r.minX + 70 + textWidth("You", 13, weight: .semibold), y: y + 1), 11, rgb(0x8E8E93))
-        let s = 0.92 + 0.08 * min(1, pop)
-        let iw = 300 * s, ih = iw * selRect.height / selRect.width
-        let ir = CGRect(x: r.minX + 64, y: y + 22, width: iw, height: ih)
-        withShadow(6, 0.15, dy: 2) { fill(ir, .white, radius: 8) }
-        NSGraphicsContext.saveGraphicsState()
-        NSBezierPath(roundedRect: ir, xRadius: 8, yRadius: 8).addClip()
-        draw(img, in: ir)
-        NSGraphicsContext.restoreGraphicsState()
-        rgb(0xD1D1D6).setStroke()
-        NSBezierPath(roundedRect: ir, xRadius: 8, yRadius: 8).stroke()
-        NSGraphicsContext.restoreGraphicsState()
-    }
-    let box = CGRect(x: r.minX + 16, y: r.maxY - 58, width: r.width - 32, height: 40)
-    fill(box, rgb(0xF2F2F4), radius: 10)
-    rgb(0xD1D1D6).setStroke()
-    NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 10, yRadius: 10).stroke()
-    text("Message #team-updates", CGPoint(x: box.minX + 14, y: box.minY + 11), 13, rgb(0xAEAEB2))
-}
-
-let menuIcon = MenuBarIcon.make()
-
-func desktop() {
-    let g = NSGradient(colors: [rgb(0x5E7CE2), rgb(0x8A6FD8), rgb(0xD98BB4)])!
-    g.draw(in: CGRect(x: 0, y: 0, width: W, height: H), angle: -60)
-    // menu bar
-    fill(CGRect(x: 0, y: 0, width: W, height: 26), NSColor.white.withAlphaComponent(0.28))
-    if let apple = NSImage(systemSymbolName: "apple.logo", accessibilityDescription: nil) {
-        let a = apple.withSymbolConfiguration(.init(pointSize: 14, weight: .regular))!
-        a.isTemplate = true
-        tinted(a, .black).draw(in: CGRect(x: 18, y: 5, width: 14, height: 16), from: .zero, operation: .sourceOver, fraction: 0.85, respectFlipped: true, hints: nil)
-    }
-    text("Finder", CGPoint(x: 46, y: 4), 13, .black, weight: .bold)
-    for (i, s) in ["File", "Edit", "View", "Go", "Window"].enumerated() {
-        text(s, CGPoint(x: 104 + CGFloat(i) * 50, y: 4), 13, NSColor.black.withAlphaComponent(0.85))
-    }
-    text("Wed 18 Nov  10:42", CGPoint(x: W - 140, y: 4), 13, NSColor.black.withAlphaComponent(0.85))
-    tinted(menuIcon, .black).draw(in: CGRect(x: W - 176, y: 4, width: 18, height: 18), from: .zero, operation: .sourceOver, fraction: 0.85, respectFlipped: true, hints: nil)
-    for (i, n) in ["wifi", "battery.75percent"].enumerated() {
-        if let s = NSImage(systemSymbolName: n, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 13, weight: .regular)) {
-            let sz = s.size
-            tinted(s, .black).draw(in: CGRect(x: W - 240 + CGFloat(i) * 30, y: 13 - sz.height / 2, width: sz.width, height: sz.height), from: .zero, operation: .sourceOver, fraction: 0.85, respectFlipped: true, hints: nil)
+/// `step`: which tab is open.
+func browserWindow(step: Int, active: Bool) {
+    let r = browser, site = sites[step], color = rgb(site.color)
+    window(r, active: active) {
+        // Browser toolbar
+        fill(CGRect(x: r.minX, y: r.minY, width: r.width, height: 52), rgb(0xF6F6F8))
+        symbol("chevron.left", center: CGPoint(x: r.minX + 112, y: r.minY + 26), 14, rgb(0x6E6E73), weight: .medium)
+        symbol("chevron.right", center: CGPoint(x: r.minX + 140, y: r.minY + 26), 14, rgb(0xC4C4C9), weight: .medium)
+        let bar = CGRect(x: r.midX - 150, y: r.minY + 11, width: 320, height: 30)
+        fill(bar, rgb(0xE9E9EC), radius: 15)
+        let uw = textWidth(site.url, 13)
+        symbol("lock.fill", center: CGPoint(x: bar.midX - uw / 2 - 8, y: bar.midY), 9.5, grey)
+        text(site.url, CGPoint(x: bar.midX - uw / 2 + 2, y: bar.minY + 7), 13, rgb(0x3A3A3C))
+        symbol("square.and.arrow.up", center: CGPoint(x: r.maxX - 60, y: r.minY + 25), 14, rgb(0x6E6E73))
+        symbol("plus", center: CGPoint(x: r.maxX - 28, y: r.minY + 26), 14, rgb(0x6E6E73))
+        // Tabs
+        for (i, t) in tabs.enumerated() {
+            let on = i == step, w = textWidth(sites[i].tab, 13.5, weight: .medium)
+            fill(t, on ? .white : rgb(0xE6E6EA))
+            fill(CGRect(x: t.maxX - 1, y: t.minY, width: 1, height: t.height), rgb(0xD2D2D7))
+            symbol(sites[i].icon, center: CGPoint(x: t.midX - w / 2 - 6, y: t.midY), 13, rgb(sites[i].color))
+            text(sites[i].tab, CGPoint(x: t.midX - w / 2 + 10, y: t.minY + 9), 13.5, on ? ink : rgb(0x6E6E73), weight: .medium)
+        }
+        // Page, in the site's own colour
+        let page = CGRect(x: r.minX, y: tabs[0].maxY, width: r.width, height: r.maxY - tabs[0].maxY)
+        fill(page, color.blended(withFraction: 0.9, of: .white)!)
+        fill(CGRect(x: page.minX, y: page.minY, width: page.width, height: 50), color)
+        symbol(site.icon, center: CGPoint(x: page.minX + 42, y: page.minY + 25), 17, .white)
+        text(site.tab, CGPoint(x: page.minX + 64, y: page.minY + 14), 17, .white, weight: .bold)
+        // The card that gets captured
+        let c = card, left = c.minX + 30, right = c.maxX - 30
+        withShadow(14, 0.07, dy: 4) { fill(c, .white, radius: 16) }
+        text(site.title, CGPoint(x: left, y: c.minY + 22), 20, rgb(0x6E6E73), weight: .semibold)
+        text(site.value, CGPoint(x: left, y: c.minY + 48), 46, ink, weight: .bold)
+        text(site.note, CGPoint(x: left, y: c.minY + 108), 17, step == 2 ? grey : rgb(0x1F8A4C), weight: .semibold)
+        let plot = CGRect(x: left, y: c.minY + 156, width: right - left, height: 176)
+        let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], column = plot.width / 7
+        if step < 2 {
+            for (i, d) in days.enumerated() {
+                text(d, CGPoint(x: plot.minX + (CGFloat(i) + 0.5) * column - textWidth(d, 14) / 2, y: plot.maxY + 10), 14, grey)
+            }
+        }
+        switch step {
+        case 0:
+            for (i, v) in [0.45, 0.52, 0.48, 0.63, 0.78, 1.0, 0.86].enumerated() {
+                let h = plot.height * CGFloat(v)
+                fill(CGRect(x: plot.minX + CGFloat(i) * column + 12, y: plot.maxY - h, width: column - 24, height: h), color, radius: 7)
+            }
+        case 1:
+            let points = [0.30, 0.42, 0.38, 0.58, 0.66, 0.92, 0.80].enumerated().map {
+                CGPoint(x: plot.minX + (CGFloat($0.offset) + 0.5) * column, y: plot.maxY - plot.height * CGFloat($0.element))
+            }
+            let line = NSBezierPath()
+            line.move(to: points[0])
+            points.dropFirst().forEach { line.line(to: $0) }
+            let area = line.copy() as! NSBezierPath
+            area.line(to: CGPoint(x: points[6].x, y: plot.maxY)); area.line(to: CGPoint(x: points[0].x, y: plot.maxY)); area.close()
+            color.withAlphaComponent(0.18).setFill(); area.fill()
+            line.lineWidth = 5; line.lineJoinStyle = .round; line.lineCapStyle = .round
+            color.setStroke(); line.stroke()
+            points.forEach { circle($0, 13, color) }
+        default:
+            for (i, v) in [0.86, 0.10, 0.03, 0.01, 0.0].enumerated() {   // share of 5, 4, 3, 2, 1 stars
+                let y = plot.minY + CGFloat(i) * 40
+                text("\(5 - i)", CGPoint(x: plot.minX, y: y), 18, ink, weight: .semibold)
+                symbol("star.fill", center: CGPoint(x: plot.minX + 25, y: y + 11), 15, color)
+                let track = CGRect(x: plot.minX + 48, y: y + 3, width: plot.width - 48, height: 16)
+                fill(track, rgb(0xEEEEF1), radius: 8)
+                if v > 0 { fill(CGRect(x: track.minX, y: track.minY, width: max(16, track.width * CGFloat(v)), height: 16), color, radius: 8) }
+            }
         }
     }
 }
 
-func tinted(_ img: NSImage, _ c: NSColor) -> NSImage {
-    NSImage(size: img.size, flipped: false) { r in
-        img.draw(in: r)
-        c.set()
-        r.fill(using: .sourceAtop)
-        return true
+// The screenshots taken in the clip: exactly what the selection covers at each step.
+let newShots: [CGImage] = (0..<3).map { step in
+    render(selection.size, scale: 2) {
+        NSGraphicsContext.current?.cgContext.translateBy(x: -selection.minX, y: -selection.minY)
+        browserWindow(step: step, active: true)
     }
 }
 
-// MARK: - Sample screenshots for the panel
+struct Message { let who: String, color: UInt32, time: String, text: String }
+let history = [
+    Message(who: "Ken", color: 0x2E9BB5, time: "09:41", text: "Coffee machine is working again."),
+    Message(who: "Mai", color: 0xE8833A, time: "09:47", text: "Morning, everyone!"),
+    Message(who: "You", color: 0x0A84FF, time: "09:52", text: "Morning!"),
+    Message(who: "Ken", color: 0x2E9BB5, time: "10:03", text: "New product photos are live."),
+    Message(who: "You", color: 0x0A84FF, time: "10:15", text: "They look great."),
+    Message(who: "Ken", color: 0x2E9BB5, time: "10:16", text: "Thanks!"),
+    Message(who: "Mai", color: 0xE8833A, time: "10:40", text: "I have a meeting at 11:00."),
+    Message(who: "Mai", color: 0xE8833A, time: "10:41", text: "Can you send me sales, visitors and reviews?"),
+    Message(who: "You", color: 0x0A84FF, time: "10:41", text: "Sure, one minute."),
+]
+let picture = CGSize(width: 184, height: 184 * selection.height / selection.width)
 
-func sample(_ kind: Int, _ hue: Int) -> CGImage {
-    let size = kind == 5 ? CGSize(width: 420, height: 860) : CGSize(width: 1200, height: 780)
-    let accents: [UInt32] = [0x0A84FF, 0xFF9F0A, 0x30D158, 0xBF5AF2, 0xFF375F]
-    let acc = rgb(accents[hue % accents.count])
-    return render(size, scale: 1) {
-        let r = CGRect(origin: .zero, size: size)
-        switch kind {
-        case 0: // code editor
-            fill(r, rgb(0x1E1F29))
-            fill(CGRect(x: 0, y: 0, width: 220, height: size.height), rgb(0x16171F))
-            for i in 0..<14 { fill(CGRect(x: 24, y: 40 + CGFloat(i) * 34, width: CGFloat(80 + (i * 37) % 100), height: 12), rgb(0x3B3D4E), radius: 6) }
-            let cols: [NSColor] = [acc, rgb(0x6CD3A4), rgb(0xE5C07B), rgb(0xABB2BF), rgb(0xE06C75)]
-            for i in 0..<18 {
-                var x: CGFloat = 270 + CGFloat((i % 4) * 30)
-                for j in 0..<(2 + (i * 7) % 4) {
-                    let w = CGFloat(40 + ((i * 13 + j * 29) % 120))
-                    fill(CGRect(x: x, y: 44 + CGFloat(i) * 38, width: w, height: 16), cols[(i + j) % cols.count], radius: 8)
-                    x += w + 14
+/// `attached`: the pictures wait in the composer. `sent`, `replied`: 0...1 as the message scrolls in.
+func chat(active: Bool, target: Bool = false, attached: Bool = false, sent: CGFloat = 0, replied: CGFloat = 0) {
+    let r = chatWin
+    window(r, active: active) {
+        let composer = CGRect(x: r.minX + 14, y: r.maxY - (attached ? 136 : 58), width: r.width - 28, height: attached ? 122 : 44)
+        let list = CGRect(x: r.minX, y: r.minY + 53, width: r.width, height: composer.minY - 12 - r.minY - 53)
+        let row: CGFloat = 54, pictureRow = 2 * (picture.height + 6) + 34
+        clipped(list, radius: 0) {
+            var y = list.maxY - row * CGFloat(history.count) - pictureRow * sent - row * replied
+            func header(_ m: Message) {
+                circle(CGPoint(x: r.minX + 34, y: y + 18), 32, rgb(m.color))
+                let i = String(m.who.prefix(1))
+                text(i, CGPoint(x: r.minX + 34 - textWidth(i, 14, weight: .semibold) / 2, y: y + 9), 14, .white, weight: .semibold)
+                let w = text(m.who, CGPoint(x: r.minX + 60, y: y), 13.5, ink, weight: .semibold)
+                text(m.time, CGPoint(x: r.minX + 67 + w, y: y + 2), 11, grey)
+                text(m.text, CGPoint(x: r.minX + 60, y: y + 19), 13.5, rgb(0x2C2C2E))
+            }
+            for m in history { header(m); y += row }
+            if sent > 0 {
+                header(Message(who: "You", color: 0x0A84FF, time: "10:42", text: ""))
+                for (i, img) in newShots.enumerated() {   // two in a row
+                    let p = CGRect(x: r.minX + 60 + CGFloat(i % 2) * (picture.width + 6), y: y + 22 + CGFloat(i / 2) * (picture.height + 6),
+                                   width: picture.width, height: picture.height)
+                    clipped(p, radius: 9) { draw(img, in: p) }
+                    stroke(p, rgb(0xD8D8DC), radius: 9)
                 }
+                y += pictureRow
             }
-        case 1: // colour palette
-            fill(r, rgb(0xFAFAFC))
-            text("Brand palette", CGPoint(x: 60, y: 50), 44, rgb(0x1C1C1E), weight: .bold)
-            let pal: [UInt32] = [[0x0A84FF, 0x5E5CE6, 0xBF5AF2, 0xFF375F, 0xFF9F0A], [0x30D158, 0x64D2FF, 0x0A84FF, 0x1C1C1E, 0xF2F2F7]][hue % 2]
-            for (i, c) in pal.enumerated() {
-                let sw = CGRect(x: 60 + CGFloat(i) * 220, y: 170, width: 200, height: 420)
-                fill(sw, rgb(c), radius: 18)
-                text(String(format: "#%06X", c), CGPoint(x: sw.minX + 10, y: sw.maxY + 24), 26, rgb(0x6E6E73), mono: true)
-            }
-        case 2: // sign-in form
-            fill(r, rgb(0xEEF1F6))
-            let card = CGRect(x: 360, y: 110, width: 480, height: 560)
-            withShadow(30, 0.12) { fill(card, .white, radius: 22) }
-            text("Sign in", CGPoint(x: card.minX + 50, y: card.minY + 50), 42, rgb(0x1C1C1E), weight: .bold)
-            for i in 0..<2 {
-                text(["Email", "Password"][i], CGPoint(x: card.minX + 50, y: card.minY + 150 + CGFloat(i) * 120), 22, rgb(0x6E6E73))
-                let f = CGRect(x: card.minX + 50, y: card.minY + 186 + CGFloat(i) * 120, width: 380, height: 58)
-                fill(f, rgb(0xF5F5F7), radius: 12)
-            }
-            fill(CGRect(x: card.minX + 50, y: card.minY + 440, width: 380, height: 64), acc, radius: 14)
-            let tw = textWidth("Continue", 24, weight: .semibold)
-            text("Continue", CGPoint(x: card.midX - tw / 2, y: card.minY + 457), 24, .white, weight: .semibold)
-        case 3: // landscape photo
-            NSGradient(colors: [[rgb(0x89C4F4), rgb(0xFBD3A6)], [rgb(0x2C3E7A), rgb(0xF29E6D)]][hue % 2])!.draw(in: r, angle: -90)
-            rgb(0xFFF1C9).setFill()
-            NSBezierPath(ovalIn: CGRect(x: 760, y: 170, width: 150, height: 150)).fill()
-            for (k, c) in [(0, 0x5B6D8C), (1, 0x2F3E5C)].map({ ($0.0, $0.1) }) {
-                let p = NSBezierPath()
-                p.move(to: CGPoint(x: 0, y: size.height))
-                let pts: [CGFloat] = k == 0 ? [420, 300, 460, 260, 380, 330, 450] : [560, 470, 600, 430, 520, 580, 500]
-                for (i, y) in pts.enumerated() { p.line(to: CGPoint(x: CGFloat(i) * size.width / CGFloat(pts.count - 1), y: y)) }
-                p.line(to: CGPoint(x: size.width, y: size.height)); p.close()
-                rgb(UInt32(c)).setFill(); p.fill()
-            }
-        case 4: // table
-            fill(r, .white)
-            text("Orders", CGPoint(x: 50, y: 40), 40, rgb(0x1C1C1E), weight: .bold)
-            fill(CGRect(x: 50, y: 120, width: 1100, height: 54), rgb(0xF2F2F7), radius: 8)
-            for i in 0..<9 {
-                let y = 190 + CGFloat(i) * 62
-                fill(CGRect(x: 50, y: y + 60, width: 1100, height: 1), rgb(0xE5E5EA))
-                fill(CGRect(x: 70, y: y + 20, width: 160, height: 18), rgb(0xD1D1D6), radius: 9)
-                fill(CGRect(x: 330, y: y + 20, width: CGFloat(200 + (i * 53) % 220), height: 18), rgb(0xE5E5EA), radius: 9)
-                fill(CGRect(x: 900, y: y + 14, width: 110, height: 30), (i % 3 == 0 ? acc : rgb(0x30D158)).withAlphaComponent(0.18), radius: 15)
-            }
-        default: // phone screen
-            fill(r, rgb(0xF2F2F7))
-            fill(CGRect(x: 0, y: 0, width: size.width, height: 230), acc)
-            text("Today", CGPoint(x: 30, y: 120), 46, .white, weight: .bold)
-            for i in 0..<5 {
-                let c = CGRect(x: 24, y: 260 + CGFloat(i) * 116, width: size.width - 48, height: 100)
-                fill(c, .white, radius: 18)
-                fill(CGRect(x: c.minX + 18, y: c.minY + 22, width: 56, height: 56), acc.withAlphaComponent(0.25), radius: 14)
-                fill(CGRect(x: c.minX + 92, y: c.minY + 30, width: 180, height: 16), rgb(0xC7C7CC), radius: 8)
-                fill(CGRect(x: c.minX + 92, y: c.minY + 58, width: 120, height: 14), rgb(0xE5E5EA), radius: 7)
+            if replied > 0 { header(Message(who: "Mai", color: 0xE8833A, time: "10:42", text: "Perfect, that’s all I need. Thank you!")) }
+        }
+        fill(CGRect(x: r.minX, y: r.minY, width: r.width, height: 52), rgb(0xFBFBFC))
+        fill(CGRect(x: r.minX, y: r.minY + 52, width: r.width, height: 1), hair)
+        text("# weekly-numbers", CGPoint(x: r.minX + 96, y: r.minY + 10), 14, ink, weight: .semibold)
+        text("8 members", CGPoint(x: r.minX + 96, y: r.minY + 28), 11, grey)
+        symbol("magnifyingglass", center: CGPoint(x: r.maxX - 58, y: r.minY + 26), 14, rgb(0x6E6E73))
+        symbol("sidebar.right", center: CGPoint(x: r.maxX - 28, y: r.minY + 26), 14, rgb(0x6E6E73))
+
+        fill(composer, .white, radius: 14)
+        stroke(composer, target ? blue : rgb(0xD2D2D7), radius: 14, width: target ? 2 : 1)
+        let line = composer.maxY - 22
+        symbol("plus.circle", center: CGPoint(x: composer.minX + 22, y: line), 16, grey)
+        text("Message #weekly-numbers", CGPoint(x: composer.minX + 42, y: line - 8), 13.5, rgb(0xAEAEB2))
+        symbol("face.smiling", center: CGPoint(x: composer.maxX - 52, y: line), 15, grey)
+        symbol("arrow.up.circle.fill", center: CGPoint(x: composer.maxX - 22, y: line), 20, attached ? blue : rgb(0xD2D2D7))
+        if attached {
+            for (i, img) in newShots.enumerated() {
+                let p = CGRect(x: composer.minX + 14 + CGFloat(i) * 104, y: composer.minY + 12, width: 92, height: 62)
+                clipped(p, radius: 8) { drawCover(img, in: p) }
+                stroke(p, rgb(0xD2D2D7), radius: 8)
+                symbol("xmark.circle.fill", center: CGPoint(x: p.maxX - 1, y: p.minY + 2), 14, rgb(0x48484A))
             }
         }
     }
 }
 
-// The screenshot taken in the clip: the chart card, cropped from the scene.
-let newShot: CGImage = render(selRect.size, scale: 2) {
-    NSGraphicsContext.current?.cgContext.translateBy(x: -selRect.minX, y: -selRect.minY)
-    dashboard()
-}
+// MARK: - Boardshot's real panel, rendered off-screen
 
 try? FileManager.default.removeItem(at: shotsDir)
 try! FileManager.default.createDirectory(at: shotsDir, withIntermediateDirectories: true)
-let olds: [(Int, Int)] = [(0, 0), (3, 0), (2, 1), (4, 3), (1, 0), (5, 2), (0, 3), (3, 1), (2, 4), (1, 1), (4, 0)]
 let now = Date()
-for (i, (k, h)) in olds.enumerated() {
-    let url = shotsDir.appendingPathComponent(String(format: "Screenshot 2026-11-17 at 16.%02d.%02d.png", 50 - i * 3, (i * 17) % 60))
-    savePNG(sample(k, h), url)
-    try? FileManager.default.setAttributes([.creationDate: now.addingTimeInterval(-Double(3600 + i * 900))], ofItemAtPath: url.path)
+for (i, img) in (newShots.reversed() + sampleShots(photos: photos)).enumerated() {
+    let url = shotsDir.appendingPathComponent(String(format: "Screenshot %02d.png", i))
+    savePNG(img, url)
+    try! FileManager.default.setAttributes([.creationDate: now.addingTimeInterval(-Double(i) * 900)], ofItemAtPath: url.path)
 }
-let newURL = shotsDir.appendingPathComponent("Screenshot 2026-11-18 at 10.42.07.png")
-savePNG(newShot, newURL)
-try? FileManager.default.setAttributes([.creationDate: now], ofItemAtPath: newURL.path)
-
-// MARK: - Render Boardshot's real panel off-screen
 
 func child<T>(_ o: Any, _ name: String) -> T {
     Mirror(reflecting: o).children.first { $0.label == name }!.value as! T
 }
 
-let store = ShotStore(folder: shotsDir)
-let controller = PanelController(store: store)
+let controller = PanelController(store: ShotStore(folder: shotsDir))
 let panel: ClipPanel = child(controller, "panel")
 let grid: GridView = child(controller, "grid")
+// Vibrant grey turns nearly black off-screen; this is how it looks in the app.
+(child(controller, "hintLabel") as NSTextField).textColor = NSColor.white.withAlphaComponent(0.4)
 panel.setFrameOrigin(NSPoint(x: -8000, y: -8000))
 panel.orderFrontRegardless()
 grid.selectionIndexPaths = [IndexPath(item: 0, section: 0)]
-RunLoop.main.run(until: Date().addingTimeInterval(2.0))
+RunLoop.main.run(until: Date().addingTimeInterval(2.5))   // thumbnails load
 panel.contentView!.layoutSubtreeIfNeeded()
 panel.displayIfNeeded()
 CATransaction.flush()
 RunLoop.main.run(until: Date().addingTimeInterval(0.5))
 
 let panelSize = panel.frame.size
-let panelImage: CGImage = {
-    let s: CGFloat = 2
-    let ctx = CGContext(data: nil, width: Int(panelSize.width * s), height: Int(panelSize.height * s),
+/// The first three cells (newest shot first), from the panel's top-left.
+let cellsInPanel: [CGRect] = (0..<3).map {
+    let v = grid.item(at: IndexPath(item: $0, section: 0))!.view
+    let f = v.convert(v.bounds, to: nil)
+    return CGRect(x: f.minX, y: panelSize.height - f.maxY, width: f.width, height: f.height)
+}
+/// The panel with its first `count` shots selected.
+func panelImage(selected count: Int) -> CGImage {
+    grid.selectionIndexPaths = Set((0..<count).map { IndexPath(item: $0, section: 0) })
+    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+    panel.displayIfNeeded()
+    CATransaction.flush()
+    let ctx = CGContext(data: nil, width: Int(panelSize.width * scale), height: Int(panelSize.height * scale),
                         bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    ctx.scaleBy(x: s, y: s)
+    ctx.scaleBy(x: scale, y: scale)
     // The visual-effect material renders as flat grey off-screen, so hide its own
     // layers (the ones not backing a subview) and draw the blur in drawPanel().
     let root = panel.contentView!.layer!
@@ -374,175 +336,191 @@ let panelImage: CGImage = {
     root.contents = nil
     root.render(in: ctx)
     return ctx.makeImage()!
+}
+let panelOne = panelImage(selected: 1), panelAll = panelImage(selected: 3)
+
+// Same placement as PanelController.positionOnActiveScreen, flipped.
+let panelRect = CGRect(x: visible.midX - panelSize.width / 2,
+                       y: visible.midY - visible.height * 0.08 - panelSize.height / 2,
+                       width: panelSize.width, height: panelSize.height).integral
+let cells = cellsInPanel.map { $0.offsetBy(dx: panelRect.minX, dy: panelRect.minY) }
+
+func drawPanel(_ image: CGImage, over backdrop: CGImage) {
+    withShadow(40, 0.5, dy: 18) { fill(panelRect, .black, radius: 14) }
+    clipped(panelRect, radius: 14) {
+        draw(backdrop, in: full)
+        fill(panelRect, rgb(0x1E1F22, 0.84))
+        draw(image, in: panelRect)
+    }
+    stroke(panelRect, rgb(0xFFFFFF, 0.14), radius: 14)
+}
+
+// MARK: - Pointer
+
+struct Move { let from: CGPoint, to: CGPoint, start: Double, end: Double, bend: CGFloat }
+let grab = CGPoint(x: cells[2].midX + 12, y: cells[2].midY + 10)
+let dropAt = CGPoint(x: chatWin.minX + 190, y: chatWin.maxY - 42)
+let corner = CGPoint(x: selection.maxX, y: selection.maxY)
+let rest = CGPoint(x: corner.x + 14, y: corner.y - 50)
+let tabPoints = [1, 2].map { CGPoint(x: tabs[$0].midX + 14, y: tabs[$0].midY + 5) }
+let moves: [Move] = {
+    var m: [Move] = []
+    for (i, c) in captures.enumerated() {
+        let from = [CGPoint(x: 700, y: 640), tabPoints[0], tabPoints[1]][i]
+        m.append(Move(from: from, to: selection.origin, start: c.press - (i == 0 ? 0.3 : 0.12), end: c.drag - 0.05, bend: 30))
+        m.append(Move(from: selection.origin, to: corner, start: c.drag, end: c.done - 0.07, bend: -12))
+        if i < 2 { m.append(Move(from: corner, to: tabPoints[i], start: c.done + 0.06, end: clicks[i] - 0.08, bend: 12)) }
+    }
+    return m + [
+        Move(from: corner, to: rest, start: 6.0, end: 6.35, bend: 6),
+        Move(from: rest, to: grab, start: 6.85, end: 7.5, bend: -34),
+        Move(from: grab, to: dropAt, start: tDrag, end: 9.02, bend: -40),
+        Move(from: dropAt, to: CGPoint(x: dropAt.x + 96, y: dropAt.y + 66), start: 10.2, end: 10.7, bend: 10),
+    ]
 }()
-savePNG(panelImage, work.appendingPathComponent("panel.png"))
 
-// Thumbnail image of item 0, used as the drag image.
-let dragThumb: CGImage = render(CGSize(width: 176, height: 118), scale: 2) {
-    let r = CGRect(x: 0, y: 0, width: 176, height: 118)
-    fill(r, NSColor.white.withAlphaComponent(0.12), radius: 8)
-    let a = selRect.width / selRect.height
-    var ir = r.insetBy(dx: 4, dy: 4)
-    let h = ir.width / a
-    ir = CGRect(x: ir.minX, y: r.midY - h / 2, width: ir.width, height: h)
-    draw(newShot, in: ir)
+/// Quick start, slow arrival, slightly off a straight line: how a hand moves a mouse.
+func pointer(_ t: Double) -> CGPoint {
+    guard let m = moves.last(where: { t >= $0.start }) else { return moves[0].from }
+    let x = min(1, (t - m.start) / (m.end - m.start))
+    let e = CGFloat(x * x * x * (x * (x * 6 - 15) + 10)) * 0.55 + CGFloat(1 - pow(1 - x, 3)) * 0.45
+    let dx = m.to.x - m.from.x, dy = m.to.y - m.from.y, len = max(1, hypot(dx, dy))
+    let side = 4 * e * (1 - e) * m.bend
+    return CGPoint(x: m.from.x + dx * e - dy / len * side, y: m.from.y + dy * e + dx / len * side)
 }
 
-// MARK: - Animation
-
-let panelRect = CGRect(x: (W - panelSize.width) / 2,
-                       y: { // same placement rule as PanelController.positionOnActiveScreen (flipped)
-                           let vfTop: CGFloat = 26, vfH = H - 26
-                           let midY = vfTop + vfH / 2 - vfH * 0.08
-                           return midY - panelSize.height / 2 }(),
-                       width: panelSize.width, height: panelSize.height)
-// First grid item centre, in canvas coordinates (header 44, inset 14/4).
-let item0 = CGRect(x: panelRect.minX + 14, y: panelRect.minY + 44 + 4, width: 176, height: 118)
-
-func scene(dropped: CGImage?, pop: CGFloat) {
-    desktop()
-    dashboard()
-    chat(dropped: dropped, pop: pop)
+func arrow(_ p: CGPoint, _ c: NSCursor = .arrow) {
+    c.image.draw(in: CGRect(x: p.x - c.hotSpot.x, y: p.y - c.hotSpot.y, width: c.image.size.width, height: c.image.size.height),
+                 from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
 }
 
-// Blurred backdrop for the panel's HUD material (scene behind it doesn't change).
-let backdrop: CGImage = {
-    let base = render(CGSize(width: W, height: H), scale: 1) { scene(dropped: nil, pop: 0) }
-    let ci = CIImage(cgImage: base).clampedToExtent()
-        .applyingGaussianBlur(sigma: 30)
-        .cropped(to: CGRect(x: 0, y: 0, width: W, height: H))
-    return CIContext().createCGImage(ci, from: CGRect(x: 0, y: 0, width: W, height: H))!
+/// The ⇧⌘4 crosshair with its two numbers: position before the drag, size during it.
+func crosshair(_ p: CGPoint, _ a: CGFloat, _ b: CGFloat) {
+    for (w, c) in [(3.0, rgb(0xFFFFFF, 0.75)), (1.0, rgb(0x000000, 0.9))] as [(CGFloat, NSColor)] {
+        fill(CGRect(x: p.x - 11, y: p.y - w / 2, width: 22, height: w), c)
+        fill(CGRect(x: p.x - w / 2, y: p.y - 11, width: w, height: 22), c)
+    }
+    grouped {
+        let halo = NSShadow()
+        halo.shadowBlurRadius = 4; halo.shadowColor = .white; halo.set()
+        for (i, v) in [a, b].enumerated() { text("\(Int(v))", CGPoint(x: p.x + 9, y: p.y + 7 + CGFloat(i) * 12), 10.5, .black, weight: .medium) }
+    }
+}
+
+func keycap(_ label: String, _ t: Double, from: Double, to: Double) {
+    guard t >= from, t < to else { return }
+    let a = min(1, (t - from) / 0.12, (to - t) / 0.2)
+    let w = textWidth(label, 19, weight: .semibold) + 36
+    let r = CGRect(x: (W - w) / 2, y: visible.maxY - 58, width: w, height: 42)
+    grouped {
+        let ctx = NSGraphicsContext.current!.cgContext
+        ctx.setAlpha(CGFloat(a))
+        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        fill(r, rgb(0x000000, 0.74), radius: 12)
+        text(label, CGPoint(x: r.minX + 18, y: r.minY + 9), 19, .white, weight: .semibold)
+        ctx.endTransparencyLayer()
+    }
+}
+
+// MARK: - Frames
+
+var cache: [String: CGImage] = [:]
+/// The desktop and windows in one state; kept, since most frames only move the pointer.
+func scene(_ key: String, desktop: CGImage, _ windows: () -> Void) -> CGImage {
+    if let c = cache[key] { return c }
+    let img = render(full.size, scale: scale) { draw(desktop, in: full); windows() }
+    cache[key] = img
+    return img
+}
+
+let blurred: CGImage = {
+    let ci = CIImage(cgImage: scene("inactive", desktop: browserDesktop) { browserWindow(step: 2, active: false); chat(active: false) })
+    return CIContext().createCGImage(ci.clampedToExtent().applyingGaussianBlur(sigma: 60).cropped(to: ci.extent), from: ci.extent)!
 }()
 
-func ease(_ t: CGFloat) -> CGFloat { let x = max(0, min(1, t)); return x < 0.5 ? 4 * x * x * x : 1 - pow(-2 * x + 2, 3) / 2 }
-func lerp(_ a: CGPoint, _ b: CGPoint, _ t: CGFloat) -> CGPoint { CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t) }
-func seg(_ t: Double, _ a: Double, _ b: Double) -> CGFloat { CGFloat(max(0, min(1, (t - a) / (b - a)))) }
-
-func keycap(_ label: String, alpha: CGFloat) {
-    guard alpha > 0 else { return }
-    let size: CGFloat = 26
-    let w = textWidth(label, size, weight: .semibold) + 48
-    let r = CGRect(x: (W - w) / 2, y: H - 110, width: w, height: 56)
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current?.cgContext.setAlpha(alpha)
-    withShadow(18, 0.3) { fill(r, NSColor.black.withAlphaComponent(0.78), radius: 14) }
-    text(label, CGPoint(x: r.minX + 24, y: r.minY + 11), size, .white, weight: .semibold)
-    NSGraphicsContext.restoreGraphicsState()
-}
-
-func cursor(_ p: CGPoint, crosshair: Bool) {
-    let c = crosshair ? NSCursor.crosshair : NSCursor.arrow
-    let img = c.image, hs = c.hotSpot
-    img.draw(in: CGRect(x: p.x - hs.x, y: p.y - hs.y, width: img.size.width, height: img.size.height),
-             from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-}
-
-func drawPanel(alpha: CGFloat) {
-    guard alpha > 0 else { return }
-    let ctx = NSGraphicsContext.current!.cgContext
-    NSGraphicsContext.saveGraphicsState()
-    ctx.setAlpha(alpha)
-    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-    let path = NSBezierPath(roundedRect: panelRect, xRadius: 14, yRadius: 14)
-    withShadow(40, 0.45, dy: 18) { NSColor.black.setFill(); path.fill() }
-    NSGraphicsContext.saveGraphicsState()
-    path.addClip()
-    if let crop = backdrop.cropping(to: panelRect) { draw(crop, in: panelRect) }
-    fill(panelRect, rgb(0x1C1C1E, 0.86))
-    draw(panelImage, in: panelRect)
-    NSGraphicsContext.restoreGraphicsState()
-    NSColor.white.withAlphaComponent(0.12).setStroke()
-    NSBezierPath(roundedRect: panelRect.insetBy(dx: 0.5, dy: 0.5), xRadius: 14, yRadius: 14).stroke()
-    ctx.endTransparencyLayer()
-    NSGraphicsContext.restoreGraphicsState()
-}
-
-let start = CGPoint(x: 1010, y: 690)
-let selA = CGPoint(x: selRect.minX, y: selRect.minY)
-let selB = CGPoint(x: selRect.maxX, y: selRect.maxY)
-let rest = CGPoint(x: 1030, y: 560)
-let grab = CGPoint(x: item0.midX + 10, y: item0.midY + 6)
-let dropAt = CGPoint(x: chatRect.minX + 200, y: chatRect.maxY - 120)
-let thumbCorner: CGRect = {
-    let s = min(220 / selRect.width, 150 / selRect.height)
-    let sz = CGSize(width: selRect.width * s, height: selRect.height * s)
-    return CGRect(x: W - sz.width - 20, y: H - sz.height - 20, width: sz.width, height: sz.height)
+/// Same size and place as CornerThumb.show.
+let thumb: CGRect = {
+    let s = min(220 / selection.width, 150 / selection.height)
+    let sz = CGSize(width: selection.width * s, height: selection.height * s)
+    return CGRect(x: visible.maxX - sz.width - 20, y: visible.maxY - sz.height - 20, width: sz.width, height: sz.height)
 }()
+
+func progress(_ t: Double, _ start: Double, _ length: Double) -> CGFloat {
+    let x = max(0, min(1, (t - start) / length))
+    return CGFloat(1 - pow(1 - x, 3))
+}
 
 func frame(_ t: Double) {
-    let dropped = t >= 5.3
-    scene(dropped: dropped ? newShot : nil, pop: dropped ? seg(t, 5.3, 5.55) : 0)
-
-    // ⇧⌘4 selection
-    if t >= 0.9 && t < 1.75 {
-        let p = lerp(selA, selB, ease(seg(t, 0.95, 1.65)))
-        let r = CGRect(x: selA.x, y: selA.y, width: p.x - selA.x, height: p.y - selA.y)
-        fill(r, NSColor.white.withAlphaComponent(0.18))
-        NSColor.white.withAlphaComponent(0.9).setStroke()
-        NSBezierPath(rect: r.insetBy(dx: 0.5, dy: 0.5)).stroke()
-        let lbl = "\(Int(r.width * 2)) × \(Int(r.height * 2))"
-        text(lbl, CGPoint(x: p.x + 14, y: p.y + 8), 11, .black, weight: .medium)
+    let p = pointer(t)
+    let overChat = t >= tDrag && t < tDrop && chatWin.contains(p)
+    let sent = progress(t, tSend, 0.24), replied = progress(t, tReply, 0.24)
+    let step = clicks.filter { t >= $0 }.count
+    // The browser is in front until the panel opens; after the drop, the chat is.
+    let browsing = t < tPanel, chatting = t >= tDrop, attached = t >= tDrop && t < tSend
+    let base = scene("\(step) \(browsing) \(chatting) \(overChat) \(attached) \(sent) \(replied)", desktop: chatting ? chatDesktop : browserDesktop) {
+        browserWindow(step: step, active: browsing)
+        chat(active: chatting, target: overChat, attached: attached, sent: sent, replied: replied)
     }
-    // shutter flash
-    if t >= 1.75 && t < 2.05 { fill(CGRect(x: 0, y: 0, width: W, height: H), NSColor.white.withAlphaComponent(0.55 * (1 - seg(t, 1.75, 2.05)))) }
+    draw(base, in: full)
 
-    // Boardshot corner thumbnail
-    if t >= 1.85 && t < 3.15 {
-        let a = seg(t, 1.85, 2.03)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current?.cgContext.setAlpha(a)
-        let path = NSBezierPath(roundedRect: thumbCorner, xRadius: 10, yRadius: 10)
-        withShadow(20, 0.35) { NSColor.black.setFill(); path.fill() }
-        NSGraphicsContext.saveGraphicsState(); path.addClip(); draw(newShot, in: thumbCorner); NSGraphicsContext.restoreGraphicsState()
-        NSColor.white.withAlphaComponent(0.25).setStroke(); path.stroke()
-        NSGraphicsContext.restoreGraphicsState()
+    let capture = captures.firstIndex { t >= $0.press && t < $0.done }
+    if let i = capture, t >= captures[i].drag {
+        let a = selection.origin
+        let r = CGRect(x: a.x, y: a.y, width: max(1, p.x - a.x), height: max(1, p.y - a.y))
+        fill(r, rgb(0x000000, 0.13))
+        stroke(r, rgb(0xFFFFFF, 0.95), width: 1)
     }
-
-    // Panel: open at 3.2, fades out the moment the drag starts (as in the app)
-    if t >= 3.2 && t < 4.35 { drawPanel(alpha: seg(t, 3.2, 3.36)) }
-
-    keycap("⇧ ⌘ 4", alpha: t < 0.35 ? 0 : t < 0.5 ? seg(t, 0.35, 0.5) : t < 1.5 ? 1 : 1 - seg(t, 1.5, 1.7))
-    keycap("⇧ ⌘ Space", alpha: t < 2.75 ? 0 : t < 2.9 ? seg(t, 2.75, 2.9) : t < 3.8 ? 1 : 1 - seg(t, 3.8, 4.0))
-
-    // cursor path
-    var p: CGPoint
-    if t < 0.9 { p = lerp(start, selA, ease(seg(t, 0.1, 0.85))) }
-    else if t < 1.75 { p = lerp(selA, selB, ease(seg(t, 0.95, 1.65))) }
-    else if t < 3.3 { p = lerp(selB, rest, ease(seg(t, 1.9, 2.6))) }
-    else if t < 4.3 { p = lerp(rest, grab, ease(seg(t, 3.4, 4.1))) }
-    else if t < 5.3 { p = lerp(grab, dropAt, ease(seg(t, 4.35, 5.2))) }
-    else { p = lerp(dropAt, CGPoint(x: dropAt.x + 160, y: dropAt.y + 40), ease(seg(t, 5.5, 6.3))) }
-
-    // drag image follows the cursor
-    if t >= 4.3 && t < 5.3 {
-        let off = CGPoint(x: grab.x - item0.minX, y: grab.y - item0.minY)
-        draw(dragThumb, in: CGRect(x: p.x - off.x, y: p.y - off.y, width: 176, height: 118), alpha: 0.85)
+    // Each new shot replaces the last one's thumbnail, as in the app.
+    if t < tPanel, let i = captures.lastIndex(where: { t >= $0.done + thumbDelay }) {
+        let r = thumb
+        grouped {
+            let ctx = NSGraphicsContext.current!.cgContext
+            ctx.setAlpha(CGFloat(min(1, (t - captures[i].done - thumbDelay) / 0.18)))
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+            withShadow(18, 0.4, dy: 6) { fill(r, .white, radius: 10) }
+            clipped(r, radius: 10) { draw(newShots[i], in: r) }
+            stroke(r, rgb(0x000000, 0.12), radius: 10, width: 0.5)
+            ctx.endTransparencyLayer()
+        }
     }
-    cursor(p, crosshair: t >= 0.9 && t < 1.75)
+    let dragging = t >= tDrag + 0.08 && t < tDrop
+    if t >= tPanel && !dragging && t < tDrop { drawPanel(t < tRange ? panelOne : panelAll, over: blurred) }
+
+    for c in captures { keycap("⇧ ⌘ 4", t, from: c.press - 0.08, to: c.press + 0.85) }
+    keycap("⇧ ⌘ Space", t, from: tPanel - 0.12, to: tPanel + 0.7)
+    keycap("⇧ click", t, from: tRange - 0.15, to: tRange + 0.55)
+    keycap("return ↩", t, from: tSend - 0.12, to: tSend + 0.75)
+
+    if dragging {   // the pictures lift out of their cells and gather under the pointer
+        let gather = progress(t, tDrag + 0.08, 0.35)
+        for i in 0..<3 {   // the one under the pointer goes on top
+            let img = newShots[2 - i], cell = cells[i].insetBy(dx: 4, dy: 4), size = selection.size
+            let s = min(cell.width / size.width, cell.height / size.height)
+            let back = CGFloat(2 - i)
+            let x = cell.midX + (cells[2].midX - back * 9 - cell.midX) * gather, y = cell.midY - back * 9 * gather
+            let r = CGRect(x: x - size.width * s / 2 + p.x - grab.x, y: y - size.height * s / 2 + p.y - grab.y, width: size.width * s, height: size.height * s)
+            withShadow(5, 0.2, dy: 1) { fill(r, .white, radius: 2) }
+            draw(img, in: r)
+        }
+    }
+    if let i = capture {
+        let a = selection.origin
+        t < captures[i].drag ? crosshair(p, p.x, p.y) : crosshair(p, max(0, p.x - a.x), max(0, p.y - a.y))
+    } else {
+        arrow(p, overChat ? .dragCopy : .arrow)
+    }
+    if dragging {   // macOS counts dragged items in a red badge
+        let b = CGPoint(x: p.x + 24, y: p.y - 4)
+        circle(b, 20, rgb(0xFF3B30))
+        text("3", CGPoint(x: b.x - textWidth("3", 12, weight: .semibold) / 2, y: b.y - 7.5), 12, .white, weight: .semibold)
+    }
 }
 
-// MARK: - Encode GIF (identical consecutive frames are merged)
-
-let fps = 20.0, duration = 7.6
-let ow = Int(W * outScale), oh = Int(H * outScale)
-var frames: [(CGImage, Double)] = []
-var lastData: Data?
+let stills = [1.8, 2.6, 3.64, 4.4, 5.52, 6.2, 7.8, 8.6, 9.6, 12.4].map { ($0 * fps).rounded() }
 for i in 0..<Int(duration * fps) {
-    let t = Double(i) / fps
-    let img = render(CGSize(width: W, height: H), scale: outScale) { frame(t) }
-    for st in [1.4, 2.4, 4.8, 6.5] where abs(t - st) < 0.001 { savePNG(img, work.appendingPathComponent("still-\(st).png")) }
-    let data = img.dataProvider!.data! as Data
-    if data == lastData { frames[frames.count - 1].1 += 1 / fps; continue }
-    lastData = data
-    frames.append((img, 1 / fps))
-    if abs(t - 3.6) < 0.001 { savePNG(img, work.appendingPathComponent("still.png")) }
+    autoreleasepool {
+        let img = render(full.size, scale: scale) { frame(Double(i) / fps) }
+        if stills.contains(Double(i)) { savePNG(img, work.appendingPathComponent("still-\(Double(i) / fps).png")) }
+        FileHandle.standardOutput.write(img.dataProvider!.data! as Data)
+    }
 }
-_ = (ow, oh)
-let dest = CGImageDestinationCreateWithURL(outURL as CFURL, UTType.gif.identifier as CFString, frames.count, nil)!
-CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
-for (img, d) in frames {
-    CGImageDestinationAddImage(dest, img, [kCGImagePropertyGIFDictionary: [
-        kCGImagePropertyGIFDelayTime: d, kCGImagePropertyGIFUnclampedDelayTime: d]] as CFDictionary)
-}
-CGImageDestinationFinalize(dest)
-print("frames: \(frames.count)")
