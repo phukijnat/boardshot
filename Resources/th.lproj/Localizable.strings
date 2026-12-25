@@ -15,7 +15,7 @@
 "Welcome to %@" = "ยินดีต้อนรับสู่ %@";
 "Let %@ keep your screenshots?" = "ให้ %@ เก็บ screenshot ไหม?";
 "%@ can only show screenshots in its own folder (~/Pictures/%@), so it saves your Mac's screenshots there, and turns off the Mac's thumbnail so they land at once. Turn it off in Settings, or quit the app, and your old settings return." = "%@ แสดงได้เฉพาะภาพในโฟลเดอร์ของมัน (~/Pictures/%@) จึงต้องเปลี่ยนที่เก็บ screenshot ของ Mac มาไว้ที่นี่ และปิดรูปเล็กของ Mac เพื่อให้ภาพเข้าทันที เปลี่ยนกลับได้ตลอดในหน้าตั้งค่า และเมื่อปิดแอป ค่าเดิมจะกลับมา";
-"Every screenshot in one window. Bring it up, drag one out, or clear them away from the keyboard." = "เก็บ screenshot ทุกภาพไว้ในหน้าต่างเดียว เรียกดู ลากไปใช้ หรือลบทิ้งได้ด้วยคีย์บอร์ด";
+"All your recent screenshots, one shortcut away. Drag one or several into any app." = "ภาพที่แคปล่าสุด เรียกดูได้ด้วยปุ่มลัดเดียว ลากภาพเดียวหรือหลายภาพไปวางในแอปไหนก็ได้";
 "Keep My Current Folder" = "ใช้ที่เดิมไว้ก่อน";
 "Keep Screenshots in %@" = "ใช้ %@ เก็บภาพ";
 "Keep your current folder?" = "ใช้ที่เดิมใช่ไหม?";
@@ -36,6 +36,7 @@
 "With the Mac's thumbnail, it arrives about 5 seconds later. Swipe the thumbnail away to save it now." = "รูปเล็กของ Mac ทำให้ภาพเข้าช้าราว 5 วินาที ปัดรูปเล็กทิ้งเพื่อให้เข้าทันที";
 "Skip" = "ข้าม";
 "Opens the %@ window any time. Try it now." = "กดเพื่อเปิดหน้าต่าง %@ ได้ทุกเมื่อ ลองกดดูก็ได้";
+"Opens %@ any time. Try it now: drag a screenshot into any app." = "เปิด %@ ได้ทุกเมื่อ ลองเลย ลากภาพไปวางในแอปไหนก็ได้";
 "Another app uses this shortcut, so it can't open %@." = "มีแอปอื่นใช้ปุ่มนี้อยู่ เลยเปิดด้วยปุ่มนี้ไม่ได้";
 "Change Shortcut…" = "เปลี่ยนปุ่มลัด…";
 "Or click this icon in the menu bar at the top right of the screen." = "หรือคลิกไอคอนนี้บนแถบเมนูด้านบนขวาของจอ";
@@ -139,3 +140,15 @@
 "Delete Selected (%lld)" = "ลบภาพที่เลือก (%lld)";
 "Delete All…" = "ลบทั้งหมด…";
 "Close settings (Esc)" = "ปิดตั้งค่า (Esc)";
+"%@ Update" = "อัปเดต %@";
+"Checking for updates…" = "กำลังตรวจหาอัปเดต…";
+"Version %@ is available. You have %@." = "มีเวอร์ชัน %@ แล้ว คุณใช้ %@ อยู่";
+"Update" = "อัปเดต";
+"Later" = "ไว้ทีหลัง";
+"Skip This Version" = "ข้ามเวอร์ชันนี้";
+"What's New" = "มีอะไรใหม่";
+"Downloading version %@…" = "กำลังดาวน์โหลดเวอร์ชัน %@…";
+"Downloading version %@… %@" = "กำลังดาวน์โหลดเวอร์ชัน %@… %@";
+"Getting version %@ ready…" = "กำลังเตรียมเวอร์ชัน %@…";
+"Installing. %@ will restart." = "กำลังติดตั้ง %@ จะเปิดใหม่เอง";
+"You're up to date. Version %@ is the newest." = "ใช้เวอร์ชันล่าสุดอยู่แล้ว (%@)";

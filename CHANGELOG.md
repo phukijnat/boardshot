@@ -9,6 +9,7 @@
 - Clicking a screenshot's corner thumbnail now opens it in Preview. Markup is still there: right-click the thumbnail.
 - Settings open inside the Boardshot window: click the gear, and again (or press Esc) to go back to where you were.
 - New buttons in the Boardshot window: copy the selected screenshots, clear the selection, make the pictures larger or smaller, and show the oldest first. The trash button now lets you choose between deleting the selected screenshots and all of them.
+- A new update window in the same look, with the download's progress. You will see it from the next update on.
 - Boardshot is now in English only; the Thai interface is gone for now.
 
 ## 0.4.1

@@ -30,7 +30,7 @@ Note: running the app changes your screenshot location (see the README). Untick 
 | `Sources/BoardChrome.swift` | The board's glass surface, toolbar buttons and the gear's reveal |
 | `Sources/SettingsPage.swift` | Settings, shown on the board behind the gear |
 | `Sources/Prefs.swift` | Preferences and the `tr("English")` helper |
-| `Sources/Updater.swift` | Sparkle updates |
+| `Sources/Updater.swift`, `UpdateWindow.swift` | Sparkle updates, and the window that shows them |
 
 ## Languages
 

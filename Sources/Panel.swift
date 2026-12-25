@@ -841,9 +841,10 @@ final class PreviewWindow {
     private var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
     private var currentURL: URL?
+    private static let inset: CGFloat = 5
 
     init() {
-        window = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+        window = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 200), styleMask: [.borderless, .nonactivatingPanel],
                          backing: .buffered, defer: true)
         window.level = .popUpMenu
         window.ignoresMouseEvents = true
@@ -852,11 +853,18 @@ final class PreviewWindow {
         window.hasShadow = true
         window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
 
-        let box = NSView()
-        box.wantsLayer = true
-        box.layer?.cornerRadius = 10
-        box.layer?.masksToBounds = true
-        box.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+        // The same glass frame as the corner thumbnail.
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 200, height: 200))
+        let inside = box.bounds.insetBy(dx: Self.inset, dy: Self.inset)
+        imageView.frame = inside
+        imageView.wantsLayer = true
+        imageView.layer?.cornerRadius = 10
+        imageView.layer?.cornerCurve = .continuous
+        imageView.layer?.masksToBounds = true
+        playerView.frame = inside
+        playerLayer.cornerRadius = 10
+        playerLayer.cornerCurve = .continuous
+        playerLayer.masksToBounds = true
         imageView.imageScaling = .scaleProportionallyUpOrDown
         // Autoresizing, so the image's own size can't resize the window.
         imageView.autoresizingMask = [.width, .height]
@@ -866,7 +874,7 @@ final class PreviewWindow {
         playerLayer.videoGravity = .resizeAspect
         playerView.autoresizingMask = [.width, .height]
         box.addSubview(playerView)
-        window.contentView = box
+        window.contentView = boardSurface(holding: box, radius: 14)
     }
 
     /// Shows an enlarged image, or a muted looping video, centred on the
@@ -916,8 +924,8 @@ final class PreviewWindow {
         let maxSide = min(640, vf.width * 0.6, vf.height * 0.7)
         let s = min(maxSide / contentSize.width, maxSide / contentSize.height, 1.0 * 2)
         var size = NSSize(width: contentSize.width * s, height: contentSize.height * s)
-        size.width = max(size.width, rect.width)
-        size.height = max(size.height, rect.height)
+        size.width = max(size.width, rect.width) + Self.inset * 2
+        size.height = max(size.height, rect.height) + Self.inset * 2
 
         var origin = NSPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2)
         origin.x = min(max(origin.x, vf.minX + 8), vf.maxX - size.width - 8)

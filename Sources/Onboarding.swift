@@ -193,7 +193,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         let body = column([
             icon,
             title(tr("Welcome to \(AppInfo.name)")),
-            intro(tr("Every screenshot in one window. Bring it up, drag one out, or clear them away from the keyboard.")),
+            intro(tr("All your recent screenshots, one shortcut away. Drag one or several into any app.")),
             box,
         ], spacing: 12, gap: (after: 2, size: 26))
 
@@ -294,7 +294,10 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
         let keyCap = KeyCap(Prefs.shortcut.display, size: 20)
         if shortcutWorks {
-            rows.append(row(keyCap, text(tr("Opens the \(AppInfo.name) window any time. Try it now."), width: 330)))
+            // Declined: the window is empty, so there is nothing to drag yet.
+            let line = declined ? tr("Opens the \(AppInfo.name) window any time. Try it now.")
+                                : tr("Opens \(AppInfo.name) any time. Try it now: drag a screenshot into any app.")
+            rows.append(row(keyCap, text(line, width: 330)))
         } else {
             let warn = NSStackView(views: [
                 symbol("exclamationmark.triangle.fill", size: 14, color: .systemOrange),
@@ -580,9 +583,6 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 private final class FlippedView: NSView {
     override var isFlipped: Bool { true }
 }
-
-/// Running text. Secondary label is too faint on the glass and its boxes.
-private let bodyColor = NSColor(name: nil) { _ in .labelColor.withAlphaComponent(0.75) }
 
 /// Fill for the boxes on the glass, the same as the groups in Settings.
 private let boxFill = NSColor(name: nil) { look in

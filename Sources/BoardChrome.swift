@@ -9,6 +9,9 @@ enum BoardMetrics {
     static let gear = CGPoint(x: 37, y: 32)
 }
 
+/// Running text. Secondary label is too faint on the glass and its boxes.
+let bodyColor = NSColor(name: nil) { _ in .labelColor.withAlphaComponent(0.75) }
+
 /// The app's window surface: Liquid Glass on macOS 26 and later, the usual blurred
 /// panel material before that. macOS makes both solid under Reduce Transparency.
 func boardSurface(holding content: NSView, radius: CGFloat = BoardMetrics.radius) -> NSView {

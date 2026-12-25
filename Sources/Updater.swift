@@ -2,17 +2,15 @@ import AppKit
 import Sparkle
 
 /// In-app updates via Sparkle. The feed URL and public key come from Info.plist
-/// (filled in by build.sh from config.sh).
+/// (filled in by build.sh from config.sh); UpdateWindow shows the progress.
 final class Updater: NSObject {
     static let shared = Updater()
 
     // Started by start(), not here: on a first run, Sparkle would otherwise ask
     // "Check for updates automatically?" on top of the welcome window, which
     // asks the same in the user's language.
-    private let controller = SPUStandardUpdaterController(startingUpdater: false,
-                                                          updaterDelegate: nil,
-                                                          userDriverDelegate: nil)
-    private var updater: SPUUpdater { controller.updater }
+    private let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main,
+                                     userDriver: UpdateWindow(), delegate: nil)
 
     /// False when the build has no signing key yet (Sparkle would refuse updates).
     var isConfigured: Bool {
@@ -25,7 +23,7 @@ final class Updater: NSObject {
     func start() {
         guard !started, isConfigured else { return }
         started = true
-        controller.startUpdater()
+        do { try updater.start() } catch { NSLog("Updates are off: \(error.localizedDescription)") }
     }
 
     var automaticallyChecks: Bool {
@@ -35,7 +33,6 @@ final class Updater: NSObject {
 
     @objc func checkForUpdates() {
         start()
-        NSApp.activate(ignoringOtherApps: true)
-        controller.checkForUpdates(nil)
+        updater.checkForUpdates()
     }
 }
