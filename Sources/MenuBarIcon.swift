@@ -1,53 +1,18 @@
 import AppKit
 
-/// Menu bar version of the app icon (design "D": two stacked photos), drawn as
-/// a one-colour template image so macOS tints it for light/dark menu bars.
-/// Back photo is semi-transparent, front photo is solid with the mountains and
-/// sun cut out, like the full-colour icon.
+/// Menu bar version of the app icon: the board's open corner behind the four
+/// capture brackets. One colour, so macOS tints it for light and dark menu bars.
 enum MenuBarIcon {
+    private static let svg = """
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+    <path fill-rule="evenodd" d="M3.5 1H12Q14.5 1 14.5 3.5V4H12Q12 3.25 11.25 3.25H4Q3.25 3.25 3.25 4V11.25Q3.25 12 4 12V14.5H3.5Q1 14.5 1 12V3.5Q1 1 3.5 1Z \
+    M7.5 5.5H10V7.75H7.75V10H5.5V7.5Q5.5 5.5 7.5 5.5Z M12.5 5.5H15Q17 5.5 17 7.5V10H14.75V7.75H12.5Z \
+    M5.5 12.5H7.75V14.75H10V17H7.5Q5.5 17 5.5 15Z M14.75 12.5H17V15Q17 17 15 17H12.5V14.75H14.75Z"/>
+    </svg>
+    """
+
     static func make() -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let img = NSImage(size: size, flipped: true) { _ in
-            guard let cg = NSGraphicsContext.current?.cgContext else { return false }
-
-            // App icon artwork spans x 28…132, y 30…130 in its 160-unit design.
-            // Fit that into the 18pt square with a small margin.
-            let k: CGFloat = 16.4 / 104
-            cg.translateBy(x: 0.8 - 28 * k, y: 1.0 - 30 * k)
-            cg.scaleBy(x: k, y: k)
-
-            func rounded(_ r: CGRect, _ radius: CGFloat) -> CGPath {
-                CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil)
-            }
-            let back = CGRect(x: 28, y: 58, width: 72, height: 72)
-            let front = CGRect(x: 56, y: 30, width: 76, height: 76)
-
-            // Back photo, lighter.
-            cg.setFillColor(NSColor.black.withAlphaComponent(0.45).cgColor)
-            cg.addPath(rounded(back, 13)); cg.fillPath()
-
-            // Clear a thin gap around the front photo so the two read as separate.
-            cg.setBlendMode(.clear)
-            cg.addPath(rounded(front.insetBy(dx: -9, dy: -9), 19)); cg.fillPath()
-
-            // Front photo, solid.
-            cg.setBlendMode(.normal)
-            cg.setFillColor(NSColor.black.cgColor)
-            cg.addPath(rounded(front, 13)); cg.fillPath()
-
-            // Cut out the mountains and the sun.
-            cg.setBlendMode(.clear)
-            let m = CGMutablePath()
-            m.move(to: CGPoint(x: 66, y: 96))
-            m.addLine(to: CGPoint(x: 84, y: 62))
-            m.addLine(to: CGPoint(x: 98, y: 80))
-            m.addLine(to: CGPoint(x: 108, y: 71))
-            m.addLine(to: CGPoint(x: 122, y: 96))
-            m.closeSubpath()
-            cg.addPath(m); cg.fillPath()
-            cg.fillEllipse(in: CGRect(x: 104, y: 42, width: 15, height: 15))
-            return true
-        }
+        let img = NSImage(data: Data(svg.utf8))!
         img.isTemplate = true
         img.accessibilityDescription = AppInfo.name
         return img

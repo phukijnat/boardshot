@@ -215,6 +215,20 @@ enum Prefs {
         set { d.set(newValue.rawValue, forKey: "tapCapture"); changed() }
     }
 
+    /// The board's zoom (columns) and order. They don't post prefsChanged: only the board shows them.
+    static let boardColumnRange = 3...6
+    static var boardColumns: Int {
+        get {
+            let n = d.object(forKey: "boardColumns") as? Int ?? 4
+            return min(max(n, boardColumnRange.lowerBound), boardColumnRange.upperBound)
+        }
+        set { d.set(newValue, forKey: "boardColumns") }
+    }
+    static var oldestFirst: Bool {
+        get { d.bool(forKey: "oldestFirst") }
+        set { d.set(newValue, forKey: "oldestFirst") }
+    }
+
     /// Whether hovering a thumbnail in the panel shows a larger preview (on by default).
     static var showHoverPreview: Bool {
         get { d.object(forKey: "showHoverPreview") as? Bool ?? true }

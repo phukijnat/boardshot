@@ -27,7 +27,8 @@ Note: running the app changes your screenshot location (see the README). Untick 
 | `Sources/FourFingerTap.swift` | Recognizes a four-finger tap (check it with `tools/check_tap.swift`) |
 | `Sources/TapTrigger.swift` | Reads the trackpad (private MultitouchSupport framework) and starts the capture |
 | `Sources/ScreencaptureSettings.swift` | Reads/writes `com.apple.screencapture` and restores originals |
-| `Sources/SettingsWindow.swift` | Settings window |
+| `Sources/BoardChrome.swift` | The board's glass surface, toolbar buttons and the gear's reveal |
+| `Sources/SettingsPage.swift` | Settings, shown on the board behind the gear |
 | `Sources/Prefs.swift` | Preferences and the `tr("English")` helper |
 | `Sources/Updater.swift` | Sparkle updates |
 
@@ -41,6 +42,10 @@ To add or update a language:
 2. `./tools/check_translations.sh` lists missing and unused lines. Run it after changing any UI text too.
 3. Try it: `LANGUAGES="en <code>" ./tools/build.sh`. With more than one language, Settings and the welcome window show a language picker.
 4. To release it, add the code to `LANGUAGES` in `tools/config.sh`.
+
+## App icon
+
+`Resources/AppIcon.svg` is the artwork and `Resources/AppIcon-preview.png` its 1024 px export. After changing them, run `./tools/make_icon.sh` to rebuild `AppIcon.icns`. The menu bar icon is drawn in `Sources/MenuBarIcon.swift`.
 
 ## First-launch window
 

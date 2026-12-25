@@ -58,7 +58,6 @@
 "%@ isn't keeping screenshots yet\nNew ones still go to their old folder, so they don't show here" = "%@ ยังไม่ได้เก็บภาพ\nscreenshot ใหม่ยังไปที่เดิม จึงไม่ขึ้นที่นี่";
 "Show folder in Finder" = "เปิดโฟลเดอร์ใน Finder";
 "Settings (⌘,)" = "ตั้งค่า (⌘,)";
-"Delete all screenshots" = "ลบรูปทั้งหมด";
 "Import %lld from %@" = "นำเข้า %lld ไฟล์จาก %@";
 "Move the screenshots your Mac left in %@ here" = "ย้าย screenshot ที่ Mac แคปไว้ใน %@ มาไว้ที่นี่";
 "Delete all %lld screenshots? (moved to the Trash)" = "ลบรูปทั้งหมด %lld รูป? (ย้ายไปถังขยะ กู้คืนได้)";
@@ -86,14 +85,16 @@
 "Same as ⌘⇧4 (select an area)" = "แทน ⌘⇧4 (เลือกพื้นที่)";
 "Same as ⌘⇧5 (toolbar)" = "แทน ⌘⇧5 (แถบเครื่องมือ)";
 
-/* SettingsWindow.swift */
+/* SettingsPage.swift */
+"Board" = "บอร์ด";
+"Capture" = "แคปหน้าจอ";
+"System" = "ระบบ";
 "Press keys…" = "กดปุ่มที่ต้องการ…";
-"%@ Settings" = "ตั้งค่า %@";
 "%@ is already in use. Try another." = "ปุ่ม %@ ถูกใช้อยู่แล้ว ลองปุ่มอื่น";
 "Default" = "ค่าเริ่มต้น";
 "Needs Screen Recording permission in System Settings. You may have to allow it again after %@ updates." = "ต้องอนุญาต Screen Recording ใน System Settings และอาจต้องอนุญาตใหม่หลังอัปเดต %@";
 "Keep screenshots in %@" = "เก็บ screenshot ไว้ที่ %@";
-"Screenshots go to ~/Pictures/%@.\nUntick, or quit the app, to restore the Mac's original settings." = "ภาพไปที่ ~/Pictures/%@\nเอาติ๊กออกหรือออกจากแอป จะคืนค่าเดิมของ Mac";
+"Screenshots go to ~/Pictures/%@.\nTurn this off, or quit the app, to restore the Mac's original settings." = "ภาพไปที่ ~/Pictures/%@\nปิดตัวเลือกนี้หรือออกจากแอป จะคืนค่าเดิมของ Mac";
 "Thumbnail after capture" = "รูปเล็กหลังถ่าย";
 "Show a larger preview when hovering a shot" = "แสดงภาพใหญ่เมื่อชี้เมาส์ค้างบนรูป";
 "Open at login" = "เปิดอัตโนมัติตอนเข้าเครื่อง";
@@ -106,10 +107,6 @@
 "Open shortcut" = "คีย์ลัดเปิดหน้าต่าง";
 "Four-finger tap" = "แตะ 4 นิ้วบนแทร็กแพด";
 "Language" = "ภาษา";
-"Screenshots" = "Screenshot";
-"Panel" = "หน้าต่าง";
-"Menu bar" = "แถบเมนู";
-"Updates" = "อัปเดต";
 "⇧⌘Space is already in use." = "ปุ่ม ⇧⌘Space ถูกใช้อยู่แล้ว";
 
 /* TapTrigger.swift */
@@ -128,3 +125,17 @@
 "Check for Updates…" = "ตรวจหาอัปเดต…";
 "Settings…" = "ตั้งค่า…";
 "Quit" = "ออก";
+
+/* Panel.swift, toolbar */
+"%lld selected" = "เลือก %lld ภาพ";
+"Copy" = "คัดลอก";
+"Copy selected (⌘C)" = "คัดลอกภาพที่เลือก (⌘C)";
+"Clear selection" = "ยกเลิกการเลือก";
+"Show oldest first" = "เรียงจากเก่าไปใหม่";
+"Show newest first" = "เรียงจากใหม่ไปเก่า";
+"Smaller thumbnails" = "ย่อรูป";
+"Larger thumbnails" = "ขยายรูป";
+"Delete screenshots" = "ลบภาพ";
+"Delete Selected (%lld)" = "ลบภาพที่เลือก (%lld)";
+"Delete All…" = "ลบทั้งหมด…";
+"Close settings (Esc)" = "ปิดตั้งค่า (Esc)";

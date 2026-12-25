@@ -4,7 +4,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private var store: ShotStore!
     private var panel: PanelController!
-    private let settings = SettingsWindowController()
+    private let settings = SettingsPage()
     private let corner = CornerThumb()
     private var signalSources: [DispatchSourceSignal] = []
     private var onboarding: OnboardingController?
@@ -73,11 +73,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.tellOnboarding(about: shot)
         }
 
-        panel.onShowSettings = { [weak self] in self?.settings.show() }
+        panel.settingsPage = settings
         panel.onQuit = { NSApp.terminate(nil) }
         settings.onQuit = { NSApp.terminate(nil) }
         settings.onManageChanged = { [weak self] in self?.applyManageSetting() }
         settings.onShowWelcome = { [weak self] in
+            self?.panel.hide()
             self?.showOnboarding(shortcutWorks: HotKey.shared.register(Prefs.shortcut))
         }
         panel.onEnableManage = { [weak self] in
@@ -95,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             a.informativeText = tr("Another app is using it. You can change it in Settings.")
             a.addButton(withTitle: tr("Open Settings"))
             a.addButton(withTitle: tr("Close"))
-            if a.runModal() == .alertFirstButtonReturn { settings.show() }
+            if a.runModal() == .alertFirstButtonReturn { panel.openSettings() }
         }
     }
 
@@ -163,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.applyManageSetting()   // puts originals back only if Boardshot had changed them
         }
         o.onThumbChanged = { [weak self] in self?.applyManageSetting() }
-        o.onShowSettings = { [weak self] in self?.settings.show() }
+        o.onShowSettings = { [weak self] in self?.panel.openSettings() }
         o.autoUpdateOn = Prefs.onboardingDone ? Updater.shared.automaticallyChecks : true
         o.onFinish = { [weak self] openPanel, autoUpdate in
             // Setting this first means Sparkle has nothing left to ask.
@@ -214,7 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Selector name matters: macOS 26 adds a gear icon to items whose
         // action is named like "openSettings", so avoid that name.
         menu.addItem(NSMenuItem(title: tr("Settings…"),
-                                action: #selector(showPrefsWindow), keyEquivalent: ","))
+                                action: #selector(showPrefs), keyEquivalent: ","))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: tr("Quit"), action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items { item.target = self }
@@ -225,7 +226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openPanel() { panel.show() }
     @objc private func openFolder() { NSWorkspace.shared.open(Self.folder) }
-    @objc private func showPrefsWindow() { settings.show() }
+    @objc private func showPrefs() { panel.openSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
 }
 

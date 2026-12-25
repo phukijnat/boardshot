@@ -29,7 +29,7 @@ set_key CFBundleVersion "$(( MAJ * 10000 + MIN * 100 + ${PAT:-0} ))"
 set_key SUFeedURL "$FEED_URL"
 set_key SUPublicEDKey "$SPARKLE_PUBLIC_KEY"
 
-cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # regenerate with: swift tools/make_icon.swift
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # regenerate with: ./tools/make_icon.sh
 for lang in ${=LANGUAGES}; do
   plutil -lint -s "Resources/$lang.lproj/Localizable.strings"
   ditto "Resources/$lang.lproj" "$APP/Contents/Resources/$lang.lproj"

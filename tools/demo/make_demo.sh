@@ -10,7 +10,7 @@ WORK=build/demo
 command -v ffmpeg >/dev/null || { echo "Needs ffmpeg: brew install ffmpeg" >&2; exit 1; }
 mkdir -p "$WORK"
 swiftc -O -swift-version 5 \
-  Sources/Panel.swift Sources/Prefs.swift Sources/ShotStore.swift Sources/AppInfo.swift Sources/MenuBarIcon.swift \
+  Sources/Panel.swift Sources/BoardChrome.swift Sources/Prefs.swift Sources/ShotStore.swift Sources/AppInfo.swift Sources/MenuBarIcon.swift \
   Sources/ScreencaptureSettings.swift Sources/Sweep.swift \
   tools/demo/samples.swift tools/demo/main.swift \
   -framework AppKit -framework Carbon -framework QuickLookThumbnailing \
