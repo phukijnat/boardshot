@@ -8,6 +8,10 @@ GITHUB_REPO="phukijnat/boardshot"
 # Version shown to users (CFBundleShortVersionString). release.sh updates this line.
 VERSION="0.4.1"
 
+# Languages built into the app, each a Resources/<code>.lproj folder. Add a code
+# here to release it. To try one without releasing: LANGUAGES="en th" tools/build.sh
+LANGUAGES="${LANGUAGES:-en}"
+
 # Where the app looks for updates. Can be overridden for local testing:
 #   FEED_URL=http://localhost:8000/appcast.xml tools/build.sh
 FEED_URL="${FEED_URL:-https://raw.githubusercontent.com/${GITHUB_REPO}/main/appcast.xml}"

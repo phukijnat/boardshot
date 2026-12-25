@@ -80,7 +80,7 @@ final class VideoTrim: NSObject, NSWindowDelegate {
         session.outputURL = temp
         session.outputFileType = type
         session.timeRange = CMTimeRange(start: start, end: end)
-        window?.title = tr("กำลังบันทึก…", "Saving…")
+        window?.title = tr("Saving…")
         session.exportAsynchronously { [weak self] in
             DispatchQueue.main.async {
                 guard let self else { return }

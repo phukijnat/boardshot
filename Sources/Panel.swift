@@ -402,25 +402,21 @@ final class PanelController: NSObject, NSCollectionViewDataSource, NSCollectionV
 
     @objc private func refreshTexts() {
         let n = store.shots.count
-        countLabel.stringValue = tr("\(n) รูป", n == 1 ? "1 shot" : "\(n) shots")
-        hintLabel.stringValue = tr("ลากออกเพื่อใช้ · ⌘/⇧ คลิกเลือกหลายรูป · ⌫ ลบ · Esc ปิด",
-                                   "Drag out to use · ⌘/⇧-click to pick several · ⌫ delete · Esc close")
+        countLabel.stringValue = n == 1 ? tr("1 shot") : tr("\(n) shots")
+        hintLabel.stringValue = tr("Drag out to use · ⌘/⇧-click to pick several · ⌫ delete · Esc close")
         if Prefs.manageScreenshots {
-            emptyLabel.stringValue = tr("ยังไม่มีภาพ\nกด ⇧⌘4 เพื่อถ่ายหน้าจอ",
-                                        "No screenshots yet\nPress ⇧⌘4 to take one")
+            emptyLabel.stringValue = tr("No screenshots yet\nPress ⇧⌘4 to take one")
         } else {
-            emptyLabel.stringValue = tr("\(AppInfo.name) ยังไม่ได้เก็บภาพ\nscreenshot ใหม่ยังไปที่เดิม จึงไม่ขึ้นที่นี่",
-                                        "\(AppInfo.name) isn't keeping screenshots yet\nNew ones still go to their old folder, so they don't show here")
+            emptyLabel.stringValue = tr("\(AppInfo.name) isn't keeping screenshots yet\nNew ones still go to their old folder, so they don't show here")
         }
-        enableBtn.title = tr("ให้ \(AppInfo.name) เก็บภาพ", "Keep Screenshots in \(AppInfo.name)")
+        enableBtn.title = tr("Keep Screenshots in \(AppInfo.name)")
         enableBtn.isHidden = Prefs.manageScreenshots
-        folderBtn.toolTip = tr("เปิดโฟลเดอร์ใน Finder", "Show folder in Finder")
-        settingsBtn.toolTip = tr("ตั้งค่า (⌘,)", "Settings (⌘,)")
-        clearBtn.toolTip = tr("ลบรูปทั้งหมด", "Delete all screenshots")
+        folderBtn.toolTip = tr("Show folder in Finder")
+        settingsBtn.toolTip = tr("Settings (⌘,)")
+        clearBtn.toolTip = tr("Delete all screenshots")
         let waiting = importable.count, old = oldFolderNames
-        importBtn.title = tr("นำเข้า \(waiting) ไฟล์จาก \(old)", "Import \(waiting) from \(old)")
-        importBtn.toolTip = tr("ย้าย screenshot ที่ Mac แคปไว้ใน \(old) มาไว้ที่นี่",
-                               "Move the screenshots your Mac left in \(old) here")
+        importBtn.title = tr("Import \(waiting) from \(old)")
+        importBtn.toolTip = tr("Move the screenshots your Mac left in \(old) here")
         importBtn.isHidden = waiting == 0
         hintLabel.isHidden = waiting > 0   // makes room for the button
         clearBtn.isEnabled = !store.shots.isEmpty
@@ -432,9 +428,8 @@ final class PanelController: NSObject, NSCollectionViewDataSource, NSCollectionV
         let n = store.shots.count
         guard n > 0 else { return }
         let urls = store.shots.map(\.url)
-        askInBar(tr("ลบรูปทั้งหมด \(n) รูป? (ย้ายไปถังขยะ กู้คืนได้)",
-                    "Delete all \(n) screenshots? (moved to the Trash)"),
-                 yes: tr("ลบทั้งหมด", "Delete All"), destructive: true) { [weak self] in
+        askInBar(tr("Delete all \(n) screenshots? (moved to the Trash)"),
+                 yes: tr("Delete All"), destructive: true) { [weak self] in
             self?.grid.deselectAll(nil)
             self?.store.trash(urls)
         }
@@ -442,7 +437,7 @@ final class PanelController: NSObject, NSCollectionViewDataSource, NSCollectionV
 
     private var oldFolders: [URL] { ScreencaptureSettings.userFolders(excluding: store.folder) }
     private var oldFolderNames: String {
-        oldFolders.map { FileManager.default.displayName(atPath: $0.path) }.joined(separator: tr(" และ ", " and "))
+        oldFolders.map { FileManager.default.displayName(atPath: $0.path) }.joined(separator: tr(" and "))
     }
 
     /// Looks for screenshots and recordings macOS left in the user's old
@@ -463,15 +458,14 @@ final class PanelController: NSObject, NSCollectionViewDataSource, NSCollectionV
         let names = oldFolderNames
         let found = importable.filter { FileManager.default.fileExists(atPath: $0.path) }
         guard !found.isEmpty else { scanForImports(); return }
-        askInBar(tr("นำเข้า \(found.count) ไฟล์จาก \(names)? (ย้ายมาที่นี่ เฉพาะที่ Mac แคปไว้)",
-                    "Import \(found.count) from \(names)? (moved here; only your Mac's captures)"),
-                 yes: tr("นำเข้า", "Import")) { [weak self] in
+        askInBar(tr("Import \(found.count) from \(names)? (moved here; only your Mac's captures)"),
+                 yes: tr("Import")) { [weak self] in
             guard let self else { return }
             let moved = Sweep.move(found, to: self.store.folder)
             self.importable = []
             self.refreshTexts()
             if moved < found.count {
-                self.askInBar(tr("ย้ายได้ \(moved) จาก \(found.count) ไฟล์", "Moved \(moved) of \(found.count)"), yes: nil)
+                self.askInBar(tr("Moved \(moved) of \(found.count)"), yes: nil)
             }
         }
     }
@@ -481,7 +475,7 @@ final class PanelController: NSObject, NSCollectionViewDataSource, NSCollectionV
     private func askInBar(_ text: String, yes: String?, destructive: Bool = false, action: (() -> Void)? = nil) {
         cancelHover()
         confirmLabel.stringValue = text
-        confirmNo.title = yes == nil ? tr("ตกลง", "OK") : tr("ยกเลิก", "Cancel")
+        confirmNo.title = yes == nil ? tr("OK") : tr("Cancel")
         confirmNo.keyEquivalent = yes == nil ? "\r" : "\u{1b}"
         confirmYes.isHidden = yes == nil
         confirmYes.title = yes ?? ""

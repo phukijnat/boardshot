@@ -91,7 +91,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
     @objc private func rebuild() {
         guard let window else { return }
-        window.title = tr("ยินดีต้อนรับสู่ \(AppInfo.name)", "Welcome to \(AppInfo.name)")
+        window.title = tr("Welcome to \(AppInfo.name)")
 
         let root = NSView()
         let body: NSView
@@ -104,9 +104,10 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         case .done: (body, buttons) = doneStep()
         }
 
-        let lang = NSSegmentedControl(labels: Lang.allCases.map(\.label), trackingMode: .selectOne,
+        let lang = NSSegmentedControl(labels: Lang.available.map(Lang.label), trackingMode: .selectOne,
                                       target: self, action: #selector(langChanged(_:)))
-        lang.selectedSegment = Lang.allCases.firstIndex(of: Prefs.lang) ?? 0
+        lang.selectedSegment = Lang.available.firstIndex(of: Prefs.lang) ?? 0
+        lang.isHidden = Lang.available.count < 2
         lang.controlSize = .small
 
         let dots = NSStackView(views: (0..<4).map { i in Dot(on: i == step.rawValue) })
@@ -147,22 +148,20 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         icon.heightAnchor.constraint(equalToConstant: 76).isActive = true
 
         let box = Box(views: [
-            heading(tr("ให้ \(AppInfo.name) เก็บ screenshot ไหม?", "Let \(AppInfo.name) keep your screenshots?"), size: 14),
-            text(tr("\(AppInfo.name) แสดงได้เฉพาะภาพในโฟลเดอร์ของมัน (~/Pictures/\(AppInfo.name)) จึงต้องเปลี่ยนที่เก็บ screenshot ของ Mac มาไว้ที่นี่ และปิดรูปเล็กของ Mac เพื่อให้ภาพเข้าทันที เปลี่ยนกลับได้ตลอดในหน้าตั้งค่า และเมื่อปิดแอป ค่าเดิมจะกลับมา",
-                    "\(AppInfo.name) can only show screenshots in its own folder (~/Pictures/\(AppInfo.name)), so it saves your Mac's screenshots there, and turns off the Mac's thumbnail so they land at once. Turn it off in Settings, or quit the app, and your old settings return."),
+            heading(tr("Let \(AppInfo.name) keep your screenshots?"), size: 14),
+            text(tr("\(AppInfo.name) can only show screenshots in its own folder (~/Pictures/\(AppInfo.name)), so it saves your Mac's screenshots there, and turns off the Mac's thumbnail so they land at once. Turn it off in Settings, or quit the app, and your old settings return."),
                  width: width - 120),
         ])
         let body = column([
             icon,
-            heading(tr("ยินดีต้อนรับสู่ \(AppInfo.name)", "Welcome to \(AppInfo.name)"), size: 24),
-            text(tr("เก็บ screenshot ทุกภาพไว้ในหน้าต่างเดียว เรียกดู ลากไปใช้ หรือลบทิ้งได้ด้วยคีย์บอร์ด",
-                    "Every screenshot in one window. Bring it up, drag one out, or clear them away from the keyboard."),
+            heading(tr("Welcome to \(AppInfo.name)"), size: 24),
+            text(tr("Every screenshot in one window. Bring it up, drag one out, or clear them away from the keyboard."),
                  width: width - 120, center: true),
             box,
         ], spacing: 14, gap: (after: 2, size: 20))
 
-        let later = button(tr("ใช้ที่เดิมไว้ก่อน", "Keep My Current Folder"), #selector(askDecline))
-        let keep = button(tr("ใช้ \(AppInfo.name) เก็บภาพ", "Keep Screenshots in \(AppInfo.name)"), #selector(keep))
+        let later = button(tr("Keep My Current Folder"), #selector(askDecline))
+        let keep = button(tr("Keep Screenshots in \(AppInfo.name)"), #selector(keep))
         return (body, [later, keep])
     }
 
@@ -170,20 +169,19 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         let icon = symbol("exclamationmark.triangle.fill", size: 40, color: .systemOrange)
         let body = column([
             icon,
-            heading(tr("ใช้ที่เดิมใช่ไหม?", "Keep your current folder?"), size: 22),
-            text(tr("ถ้าใช้ที่เดิม \(AppInfo.name) จะมองไม่เห็นภาพใหม่ และหน้าต่าง \(AppInfo.name) จะว่างตลอด จนกว่าจะเปิดใช้ในหน้าตั้งค่า",
-                    "Then \(AppInfo.name) can't see new screenshots, and its window stays empty until you turn this on in Settings."),
+            heading(tr("Keep your current folder?"), size: 22),
+            text(tr("Then \(AppInfo.name) can't see new screenshots, and its window stays empty until you turn this on in Settings."),
                  width: width - 140, center: true),
         ], spacing: 14)
-        let stay = button(tr("ใช้ที่เดิมต่อ", "Keep Current Folder"), #selector(decline))
-        let keep = button(tr("ให้ \(AppInfo.name) เก็บภาพ", "Keep Screenshots in \(AppInfo.name)"), #selector(keep))
+        let stay = button(tr("Keep Current Folder"), #selector(decline))
+        let keep = button(tr("Keep Screenshots in \(AppInfo.name)"), #selector(keep))
         return (body, [stay, keep])
     }
 
     private func thumbnailStep() -> (NSView, [NSButton]) {
         let current = Prefs.thumbStyle
         let ours = Card(style: .boardshot, symbol: "rectangle.inset.bottomright.filled",
-                        badge: tr("แนะนำ", "Recommended"), selected: current == .boardshot) { [weak self] in
+                        badge: tr("Recommended"), selected: current == .boardshot) { [weak self] in
             self?.pick(.boardshot)
         }
         let mac = Card(style: .macOS, symbol: "pencil.tip.crop.circle",
@@ -195,20 +193,20 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         cards.widthAnchor.constraint(equalToConstant: width - 80).isActive = true
 
         let noneTitle = current == .none
-            ? tr("✓ ไม่แสดงรูปเล็ก", "✓ No thumbnail")
-            : tr("ไม่แสดงรูปเล็กเลย", "No thumbnail at all")
+            ? tr("✓ No thumbnail")
+            : tr("No thumbnail at all")
         let none = LinkButton(title: noneTitle, target: self, action: #selector(pickNone))
 
         let body = column([
-            heading(tr("เลือกรูปเล็กหลังแคป", "Choose the thumbnail after a capture"), size: 22),
-            text(tr("รูปเล็กที่เด้งขึ้นที่มุมจอหลังกด ⇧⌘4", "The small preview that pops up in the corner after ⇧⌘4."),
+            heading(tr("Choose the thumbnail after a capture"), size: 22),
+            text(tr("The small preview that pops up in the corner after ⇧⌘4."),
                  width: width - 120, center: true),
             cards,
             none,
-            note(tr("เปลี่ยนได้ทีหลังในหน้าตั้งค่า", "You can change this later in Settings.")),
+            note(tr("You can change this later in Settings.")),
         ], spacing: 12, gap: (after: 1, size: 18))
-        let back = button(tr("ย้อนกลับ", "Back"), #selector(goBack))
-        let next = button(tr("ถัดไป", "Next"), #selector(goNext))
+        let back = button(tr("Back"), #selector(goBack))
+        let next = button(tr("Next"), #selector(goNext))
         return (body, [back, next])
     }
 
@@ -218,9 +216,9 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         keys.setHuggingPriority(.required, for: .horizontal)
 
         var items: [NSView] = [
-            heading(tr("ลองแคปจอดู", "Try taking a screenshot"), size: 22),
+            heading(tr("Try taking a screenshot"), size: 22),
             keys,
-            text(tr("กดพร้อมกัน แล้วลากคลุมส่วนไหนของจอก็ได้", "Press them together, then drag over any part of the screen."),
+            text(tr("Press them together, then drag over any part of the screen."),
                  width: width - 120, center: true),
         ]
         if let captured {
@@ -233,7 +231,7 @@ final class OnboardingController: NSObject, NSWindowDelegate {
             img.heightAnchor.constraint(equalToConstant: 130).isActive = true
             let ok = NSStackView(views: [
                 symbol("checkmark.circle.fill", size: 18, color: .systemGreen),
-                heading(tr("เจอแล้ว! ภาพนี้อยู่ใน \(AppInfo.name) แล้ว", "Got it! This one is in \(AppInfo.name) now."), size: 14),
+                heading(tr("Got it! This one is in \(AppInfo.name) now."), size: 14),
             ])
             ok.spacing = 6
             items += [img, ok]
@@ -242,19 +240,18 @@ final class OnboardingController: NSObject, NSWindowDelegate {
             spin.style = .spinning
             spin.controlSize = .small
             spin.startAnimation(nil)
-            let wait = NSStackView(views: [spin, text(tr("รอภาพ…", "Waiting for a screenshot…"), width: 300)])
+            let wait = NSStackView(views: [spin, text(tr("Waiting for a screenshot…"), width: 300)])
             wait.spacing = 8
             items.append(wait)
             if Prefs.thumbStyle == .macOS {
-                items.append(note(tr("รูปเล็กของ Mac ทำให้ภาพเข้าช้าราว 5 วินาที ปัดรูปเล็กทิ้งเพื่อให้เข้าทันที",
-                                     "With the Mac's thumbnail, it arrives about 5 seconds later. Swipe the thumbnail away to save it now.")))
+                items.append(note(tr("With the Mac's thumbnail, it arrives about 5 seconds later. Swipe the thumbnail away to save it now.")))
             }
         }
         let body = column(items, spacing: 14, gap: (after: 0, size: 18))
-        let back = button(tr("ย้อนกลับ", "Back"), #selector(goBack))
+        let back = button(tr("Back"), #selector(goBack))
         let next = captured == nil
-            ? button(tr("ข้าม", "Skip"), #selector(goNext))
-            : button(tr("ถัดไป", "Next"), #selector(goNext))
+            ? button(tr("Skip"), #selector(goNext))
+            : button(tr("Next"), #selector(goNext))
         return (body, [back, next])
     }
 
@@ -263,13 +260,12 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
         let keyCap = KeyCap(Prefs.shortcut.display, size: 20)
         if shortcutWorks {
-            rows.append(row(keyCap, text(tr("กดเพื่อเปิดหน้าต่าง \(AppInfo.name) ได้ทุกเมื่อ ลองกดดูก็ได้",
-                                            "Opens the \(AppInfo.name) window any time. Try it now."), width: 330)))
+            rows.append(row(keyCap, text(tr("Opens the \(AppInfo.name) window any time. Try it now."), width: 330)))
         } else {
-            let warn = text(tr("มีแอปอื่นใช้ปุ่มนี้อยู่ เลยเปิดด้วยปุ่มนี้ไม่ได้", "Another app uses this shortcut, so it can't open \(AppInfo.name)."),
+            let warn = text(tr("Another app uses this shortcut, so it can't open \(AppInfo.name)."),
                             width: 330)
             warn.textColor = .systemRed
-            let change = NSButton(title: tr("เปลี่ยนปุ่มลัด…", "Change Shortcut…"), target: self, action: #selector(showSettings))
+            let change = NSButton(title: tr("Change Shortcut…"), target: self, action: #selector(showSettings))
             change.bezelStyle = .rounded
             change.controlSize = .small
             let col = NSStackView(views: [warn, change])
@@ -283,44 +279,38 @@ final class OnboardingController: NSObject, NSWindowDelegate {
         icon.contentTintColor = .labelColor
         let iconCap = KeyCap(nil, size: 20)
         iconCap.addCentered(icon)
-        rows.append(row(iconCap, text(tr("หรือคลิกไอคอนนี้บนแถบเมนูด้านบนขวาของจอ",
-                                         "Or click this icon in the menu bar at the top right of the screen."), width: 330)))
+        rows.append(row(iconCap, text(tr("Or click this icon in the menu bar at the top right of the screen."), width: 330)))
 
         if declined {
             let warn = row(symbol("exclamationmark.triangle.fill", size: 18, color: .systemOrange),
-                           text(tr("\(AppInfo.name) ยังไม่ได้เก็บภาพ เปิดได้ในหน้าตั้งค่า หรือจากหน้าต่าง \(AppInfo.name)",
-                                   "\(AppInfo.name) isn't keeping screenshots yet. Turn it on in Settings or from the \(AppInfo.name) window."),
+                           text(tr("\(AppInfo.name) isn't keeping screenshots yet. Turn it on in Settings or from the \(AppInfo.name) window."),
                                 width: 330))
             rows.append(warn)
         }
 
-        let login = NSButton(checkboxWithTitle: tr("เปิด \(AppInfo.name) อัตโนมัติตอนเข้าเครื่อง",
-                                                   "Open \(AppInfo.name) automatically at login"),
+        let login = NSButton(checkboxWithTitle: tr("Open \(AppInfo.name) automatically at login"),
                              target: self, action: #selector(loginChanged(_:)))
         login.state = loginOn ? .on : .off
         var loginItems: [NSView] = [login]
         if !Self.inApplications {
             login.isEnabled = false
             login.state = .off
-            loginItems.append(note(tr("ย้ายแอปไปไว้ในโฟลเดอร์ Applications ก่อน ถึงจะเปิดอัตโนมัติได้",
-                                      "Move the app to the Applications folder first to open it at login.")))
+            loginItems.append(note(tr("Move the app to the Applications folder first to open it at login.")))
         } else if loginNeedsApproval {
-            loginItems.append(note(tr("macOS ต้องให้คุณอนุญาตก่อน เปิด \(AppInfo.name) ใน System Settings → General → Login Items",
-                                      "macOS needs your OK first: turn on \(AppInfo.name) in System Settings → General → Login Items.")))
-            let open = NSButton(title: tr("เปิด System Settings", "Open System Settings"), target: self, action: #selector(openLoginItems))
+            loginItems.append(note(tr("macOS needs your OK first: turn on \(AppInfo.name) in System Settings → General → Login Items.")))
+            let open = NSButton(title: tr("Open System Settings"), target: self, action: #selector(openLoginItems))
             open.bezelStyle = .rounded
             open.controlSize = .small
             loginItems.append(open)
         }
-        let updates = NSButton(checkboxWithTitle: tr("ตรวจหาอัปเดตอัตโนมัติ", "Check for updates automatically"),
+        let updates = NSButton(checkboxWithTitle: tr("Check for updates automatically"),
                                target: self, action: #selector(updatesChanged(_:)))
         updates.state = autoUpdateOn ? .on : .off
         loginItems.append(updates)
         if !declined, !importable.isEmpty {
             let names = ScreencaptureSettings.userFolders(excluding: AppDelegate.folder)
-                .map { FileManager.default.displayName(atPath: $0.path) }.joined(separator: tr(" และ ", " and "))
-            let imp = NSButton(checkboxWithTitle: tr("นำเข้า \(importable.count) ไฟล์ที่ Mac แคปไว้จาก \(names)",
-                                                     "Import the \(importable.count) screenshots already in \(names)"),
+                .map { FileManager.default.displayName(atPath: $0.path) }.joined(separator: tr(" and "))
+            let imp = NSButton(checkboxWithTitle: tr("Import the \(importable.count) screenshots already in \(names)"),
                                target: self, action: #selector(importChanged(_:)))
             imp.state = importOn ? .on : .off
             loginItems.insert(imp, at: 0)
@@ -339,18 +329,18 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 
         let body = column([
             symbol("checkmark.seal.fill", size: 40, color: .controlAccentColor),
-            heading(tr("พร้อมใช้แล้ว", "You're all set"), size: 22),
+            heading(tr("You're all set"), size: 22),
             list,
         ], spacing: 14, gap: (after: 1, size: 22))
-        let back = button(tr("ย้อนกลับ", "Back"), #selector(goBack))
-        let start = button(tr("เริ่มใช้งาน", "Start Using \(AppInfo.name)"), #selector(finish))
+        let back = button(tr("Back"), #selector(goBack))
+        let start = button(tr("Start Using \(AppInfo.name)"), #selector(finish))
         return (body, [back, start])
     }
 
     // MARK: Actions
 
     @objc private func langChanged(_ sender: NSSegmentedControl) {
-        let l = Lang.allCases[sender.selectedSegment]
+        let l = Lang.available[sender.selectedSegment]
         if preview { Prefs.langOverride = l; rebuild() } else { Prefs.lang = l }   // posts prefsChanged
     }
 
@@ -733,14 +723,14 @@ private final class Card: NSView {
 /// Opens the first-launch window in one state, for screenshots in docs and
 /// reviews: `BOARDSHOT_ONBOARDING_PREVIEW=<state>`, where state is welcome,
 /// confirm, thumbnail, try, try-done, done, done-declined or done-approval.
-/// Optional: `BOARDSHOT_PREVIEW_LANG=th|en`, `BOARDSHOT_PREVIEW_DARK=1`.
+/// Optional: `BOARDSHOT_PREVIEW_LANG=<code>`, `BOARDSHOT_PREVIEW_DARK=1`.
 /// Prints `window <number>` for `screencapture -l`. Changes no setting.
 enum OnboardingPreview {
     private static var controller: OnboardingController?
 
     static func show(_ state: String) {
         let env = ProcessInfo.processInfo.environment
-        if let raw = env["BOARDSHOT_PREVIEW_LANG"], let l = Lang(rawValue: raw) { Prefs.langOverride = l }
+        if let raw = env["BOARDSHOT_PREVIEW_LANG"], Lang.available.contains(raw) { Prefs.langOverride = raw }
         if env["BOARDSHOT_PREVIEW_DARK"] == "1" { NSApp.appearance = NSAppearance(named: .darkAqua) }
         let c = OnboardingController(preview: true)
         controller = c

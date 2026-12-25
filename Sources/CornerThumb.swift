@@ -125,14 +125,14 @@ final class CornerThumb: NSObject, NSDraggingSource {
         }
         let isMovie = UTType(filenameExtension: url.pathExtension)?.conforms(to: .movie) ?? false
 
-        add(tr("บันทึกไปที่ Desktop", "Save to Desktop")) { [weak self] in self?.saveCopy(url, to: .desktopDirectory) }
-        add(tr("บันทึกไปที่ Documents", "Save to Documents")) { [weak self] in self?.saveCopy(url, to: .documentDirectory) }
-        add(tr("บันทึกไปที่ Clipboard", "Save to Clipboard")) { [weak self] in self?.copyToClipboard(url) }
+        add(tr("Save to Desktop")) { [weak self] in self?.saveCopy(url, to: .desktopDirectory) }
+        add(tr("Save to Documents")) { [weak self] in self?.saveCopy(url, to: .documentDirectory) }
+        add(tr("Save to Clipboard")) { [weak self] in self?.copyToClipboard(url) }
         menu.addItem(.separator())
 
         for (name, title) in [(NSSharingService.Name.composeEmail, "Mail"), (.composeMessage, "Messages")] {
             let service = NSSharingService(named: name)
-            add(tr("เปิดใน \(title)", "Open in \(title)"), service?.canPerform(withItems: [url]) ?? false) { [weak self] in
+            add(tr("Open in \(title)"), service?.canPerform(withItems: [url]) ?? false) { [weak self] in
                 service?.perform(withItems: [url])
                 self?.hide()
             }
@@ -141,7 +141,7 @@ final class CornerThumb: NSObject, NSDraggingSource {
                            : [("com.apple.Preview", "Preview"), ("com.apple.Photos", "Photos")]
         for (id, title) in apps {
             guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { continue }
-            add(tr("เปิดใน \(title)", "Open in \(title)")) { [weak self] in
+            add(tr("Open in \(title)")) { [weak self] in
                 NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
                 self?.hide()
             }
@@ -155,24 +155,24 @@ final class CornerThumb: NSObject, NSDraggingSource {
             }
         }
         if VideoTrim.canTrim(url) {
-            add(tr("ตัดวิดีโอ", "Trim")) { [weak self] in
+            add(tr("Trim")) { [weak self] in
                 self?.hide()
                 self?.onTrim?(url)
             }
         }
-        add(tr("แสดงใน Finder", "Show in Finder")) { [weak self] in
+        add(tr("Show in Finder")) { [weak self] in
             NSWorkspace.shared.activateFileViewerSelecting([url])
             self?.hide()
         }
-        add(tr("แสดงใน \(AppInfo.name)", "Show in \(AppInfo.name)")) { [weak self] in
+        add(tr("Show in \(AppInfo.name)")) { [weak self] in
             self?.hide()
             self?.onShowInBoardshot?(url)
         }
-        add(tr("ลบ", "Delete")) { [weak self] in
+        add(tr("Delete")) { [weak self] in
             self?.hide()
             self?.onTrash?(url)
         }
-        add(tr("ปิด", "Close")) { [weak self] in self?.slideOut() }
+        add(tr("Close")) { [weak self] in self?.slideOut() }
 
         NSMenu.popUpContextMenu(menu, with: event, for: view)
         // Nothing chosen (or the action ran without closing it): carry on as after a hover.

@@ -22,9 +22,9 @@ enum ThumbStyle: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .boardshot: return tr("ของ \(AppInfo.name)", "\(AppInfo.name)'s")
-        case .macOS: return tr("ของ macOS", "macOS")
-        case .none: return tr("ไม่แสดง", "None")
+        case .boardshot: return tr("\(AppInfo.name)'s")
+        case .macOS: return tr("macOS")
+        case .none: return tr("None")
         }
     }
 
@@ -32,24 +32,20 @@ enum ThumbStyle: String, CaseIterable {
     var note: String {
         switch self {
         case .boardshot:
-            return tr("ขึ้นที่มุมขวาล่างของจอที่เมาส์อยู่ ไฟล์เข้าทันที คลิกเพื่อขีดเขียน (Markup) หรือตัดวิดีโอ คลิกขวาดูตัวเลือกอื่น",
-                      "Shows in the bottom-right of the screen the mouse is on. The file is saved right away. Click to mark it up or trim a recording; right-click for more.")
+            return tr("Shows in the bottom-right of the screen the mouse is on. The file is saved right away. Click to mark it up or trim a recording; right-click for more.")
         case .macOS:
-            return tr("รูปเล็กของ Mac เอง ไฟล์จะเข้า \(AppInfo.name) หลังรูปเล็กหายไป (ราว 5 วินาที หรือปัดออกเพื่อให้เข้าทันที) และ macOS อาจไม่แสดงรูปเล็กเมื่อแคปจากจอที่สอง",
-                      "The Mac's own thumbnail. The file reaches \(AppInfo.name) only after the thumbnail goes away (about 5 seconds, or swipe it away to save now). macOS may not show it for captures on a second display.")
+            return tr("The Mac's own thumbnail. The file reaches \(AppInfo.name) only after the thumbnail goes away (about 5 seconds, or swipe it away to save now). macOS may not show it for captures on a second display.")
         case .none:
-            return tr("ไม่มีรูปเล็ก ไฟล์เข้าทันที", "No thumbnail. The file is saved right away.")
+            return tr("No thumbnail. The file is saved right away.")
         }
     }
 
     /// What it's good at, in one short line (first-launch cards).
     var pro: String {
         switch self {
-        case .boardshot: return tr("ภาพเข้า \(AppInfo.name) ทันที ลากไปใช้ได้เลย คลิกเพื่อขีดเขียน (Markup) หรือตัดวิดีโอ คลิกขวาดูตัวเลือกอื่น",
-                                   "Lands in \(AppInfo.name) instantly. Drag it into an app, click to mark it up or trim a recording, right-click for more.")
-        case .macOS: return tr("หน้าตาแบบเดิมของ Mac ที่คุ้นเคย",
-                               "The Mac's own, as you know it.")
-        case .none: return tr("ไม่มีอะไรเด้งขึ้นมา ภาพเข้าทันที", "Nothing pops up. Lands right away.")
+        case .boardshot: return tr("Lands in \(AppInfo.name) instantly. Drag it into an app, click to mark it up or trim a recording, right-click for more.")
+        case .macOS: return tr("The Mac's own, as you know it.")
+        case .none: return tr("Nothing pops up. Lands right away.")
         }
     }
 
@@ -57,16 +53,43 @@ enum ThumbStyle: String, CaseIterable {
     var con: String? {
         switch self {
         case .boardshot: return nil
-        case .macOS: return tr("ภาพเข้าช้าราว 5 วินาที หรือจนกว่าจะปัดรูปเล็กทิ้ง และอาจไม่ขึ้นเมื่อแคปจากจอที่สอง",
-                               "Lands about 5 seconds later, or once you swipe it away. May not show on a second display.")
-        case .none: return tr("ไม่เห็นว่าแคปติดหรือยัง", "No sign the capture worked.")
+        case .macOS: return tr("Lands about 5 seconds later, or once you swipe it away. May not show on a second display.")
+        case .none: return tr("No sign the capture worked.")
         }
     }
 }
 
-enum Lang: String, CaseIterable {
-    case th, en
-    var label: String { self == .th ? "ไทย" : "English" }
+/// What a four-finger tap on the trackpad does: the same as one of the Mac's
+/// screenshot shortcuts, which keep working too.
+enum TapCapture: String, CaseIterable {
+    case off, fullScreen, area, toolbar
+
+    var title: String {
+        switch self {
+        case .off: return tr("Off")
+        case .fullScreen: return tr("Same as ⌘⇧3 (whole screen)")
+        case .area: return tr("Same as ⌘⇧4 (select an area)")
+        case .toolbar: return tr("Same as ⌘⇧5 (toolbar)")
+        }
+    }
+
+    /// The toolbar is Apple's own app, so only the other two capture as Boardshot.
+    var needsPermission: Bool { self == .fullScreen || self == .area }
+}
+
+/// The languages this build has: one `<code>.lproj` each, picked by LANGUAGES in tools/config.sh.
+enum Lang {
+    /// Language codes, English first.
+    static let available: [String] = {
+        let others = Bundle.main.localizations.filter { $0 != "en" && $0 != "Base" }.sorted()
+        return ["en"] + others
+    }()
+
+    /// The language's own name, like "English".
+    static func label(_ code: String) -> String {
+        let l = Locale(identifier: code)
+        return l.localizedString(forIdentifier: code)?.capitalized(with: l) ?? code
+    }
 }
 
 /// A global shortcut: Carbon key code + Carbon modifiers, plus a label like "⇧⌘Space".
@@ -150,15 +173,15 @@ enum Prefs {
     private static let d = UserDefaults.standard
 
     /// Language for a preview window only; never saved.
-    static var langOverride: Lang?
+    static var langOverride: String?
 
-    static var lang: Lang {
+    static var lang: String {
         get {
             if let langOverride { return langOverride }
-            if let raw = d.string(forKey: "lang"), let l = Lang(rawValue: raw) { return l }
-            return Locale.preferredLanguages.first?.hasPrefix("th") == true ? .th : .en
+            if let l = d.string(forKey: "lang"), Lang.available.contains(l) { return l }
+            return Bundle.preferredLocalizations(from: Lang.available, forPreferences: Locale.preferredLanguages).first ?? "en"
         }
-        set { d.set(newValue.rawValue, forKey: "lang"); changed() }
+        set { d.set(newValue, forKey: "lang"); changed() }
     }
 
     static var shortcut: Shortcut {
@@ -184,6 +207,12 @@ enum Prefs {
             return d.object(forKey: "showCornerThumb") as? Bool == false ? .none : .boardshot
         }
         set { d.set(newValue.rawValue, forKey: "thumbStyle"); changed() }
+    }
+
+    /// What a four-finger tap captures (off by default).
+    static var tapCapture: TapCapture {
+        get { d.string(forKey: "tapCapture").flatMap(TapCapture.init) ?? .off }
+        set { d.set(newValue.rawValue, forKey: "tapCapture"); changed() }
     }
 
     /// Whether hovering a thumbnail in the panel shows a larger preview (on by default).
@@ -230,5 +259,9 @@ enum Prefs {
     }
 }
 
-/// Picks the Thai or English string for the current language.
-func tr(_ th: String, _ en: String) -> String { Prefs.lang == .th ? th : en }
+/// The text in the current language, from `Resources/<code>.lproj/Localizable.strings`.
+/// The English text is the key, and what shows when a translation is missing.
+func tr(_ english: String.LocalizationValue) -> String {
+    let bundle = Bundle.main.path(forResource: Prefs.lang, ofType: "lproj").flatMap(Bundle.init(path:))
+    return String(localized: english, bundle: bundle ?? .main)
+}

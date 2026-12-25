@@ -24,22 +24,33 @@ Note: running the app changes your screenshot location (see the README). Untick 
 | `Sources/Onboarding.swift` | First-launch window (asks before changing settings, thumbnail choice, try a screenshot) |
 | `Sources/ExitGuard.swift` | Puts the macOS thumbnail back if Boardshot crashes or is force quit |
 | `Sources/CornerThumb.swift` | Corner thumbnail after a capture |
+| `Sources/FourFingerTap.swift` | Recognizes a four-finger tap (check it with `tools/check_tap.swift`) |
+| `Sources/TapTrigger.swift` | Reads the trackpad (private MultitouchSupport framework) and starts the capture |
 | `Sources/ScreencaptureSettings.swift` | Reads/writes `com.apple.screencapture` and restores originals |
 | `Sources/SettingsWindow.swift` | Settings window |
-| `Sources/Prefs.swift` | Preferences and the `tr(thai, english)` helper |
+| `Sources/Prefs.swift` | Preferences and the `tr("English")` helper |
 | `Sources/Updater.swift` | Sparkle updates |
 
-All UI text goes through `tr("ไทย", "English")`, so please add both languages.
+## Languages
+
+All UI text goes through `tr("English text")`. The English text is the key; translations are in `Resources/<code>.lproj/Localizable.strings`. `LANGUAGES` in `tools/config.sh` says which ones go into the app: only English for now. The Thai translation is kept in the repo.
+
+To add or update a language:
+
+1. Copy `Resources/th.lproj` to `Resources/<code>.lproj` and translate the right-hand side. Keep `%@` and `%lld`; if the order changes, number them (`%2$@`).
+2. `./tools/check_translations.sh` lists missing and unused lines. Run it after changing any UI text too.
+3. Try it: `LANGUAGES="en <code>" ./tools/build.sh`. With more than one language, Settings and the welcome window show a language picker.
+4. To release it, add the code to `LANGUAGES` in `tools/config.sh`.
 
 ## First-launch window
 
 To check how a step looks without resetting your settings, run the built binary with a preview state. It changes no setting and prints the window number for `screencapture -l`:
 
 ```bash
-BOARDSHOT_ONBOARDING_PREVIEW=thumbnail BOARDSHOT_PREVIEW_LANG=th build/Boardshot.app/Contents/MacOS/Boardshot
+BOARDSHOT_ONBOARDING_PREVIEW=thumbnail build/Boardshot.app/Contents/MacOS/Boardshot
 ```
 
-States: `welcome`, `confirm`, `thumbnail`, `try`, `try-done`, `done`, `done-declined`, `done-approval`. Add `BOARDSHOT_PREVIEW_DARK=1` for dark mode. To go through it for real, use **Settings → Show Welcome Again**.
+States: `welcome`, `confirm`, `thumbnail`, `try`, `try-done`, `done`, `done-declined`, `done-approval`. Add `BOARDSHOT_PREVIEW_DARK=1` for dark mode, or `BOARDSHOT_PREVIEW_LANG=<code>` for another language in the build. To go through it for real, use **Settings → Show Welcome Again**.
 
 ## README demo GIF
 
@@ -49,7 +60,7 @@ States: `welcome`, `confirm`, `thumbnail`, `try`, `try-done`, `done`, `done-decl
 ./tools/demo/make_demo.sh
 ```
 
-The panel in the clip is drawn by the real `Panel.swift`; the desktop, windows and cursor around it come from `tools/demo/main.swift`. Still frames for checking land in `build/demo/`.
+Needs ffmpeg (`brew install ffmpeg`). The panel in the clip is drawn by the real `Panel.swift`; the desktop, windows and cursor around it come from `tools/demo/main.swift`, the sample screenshots from `tools/demo/samples.swift`. The photos in `tools/demo/assets/` are AI-generated. Still frames for checking land in `build/demo/`.
 
 ## Making a release (maintainers)
 

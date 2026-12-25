@@ -30,6 +30,10 @@ set_key SUFeedURL "$FEED_URL"
 set_key SUPublicEDKey "$SPARKLE_PUBLIC_KEY"
 
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # regenerate with: swift tools/make_icon.swift
+for lang in ${=LANGUAGES}; do
+  plutil -lint -s "Resources/$lang.lproj/Localizable.strings"
+  ditto "Resources/$lang.lproj" "$APP/Contents/Resources/$lang.lproj"
+done
 ditto vendor/Sparkle/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
 
 for arch in arm64 x86_64; do

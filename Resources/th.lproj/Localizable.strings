@@ -1,0 +1,130 @@
+/* Thai. The key is the English text in the code. Check with tools/check_translations.sh */
+
+/* CornerThumb.swift */
+"Save to Desktop" = "บันทึกไปที่ Desktop";
+"Save to Documents" = "บันทึกไปที่ Documents";
+"Save to Clipboard" = "บันทึกไปที่ Clipboard";
+"Open in %@" = "เปิดใน %@";
+"Trim" = "ตัดวิดีโอ";
+"Show in Finder" = "แสดงใน Finder";
+"Show in %@" = "แสดงใน %@";
+"Delete" = "ลบ";
+"Close" = "ปิด";
+
+/* Onboarding.swift */
+"Welcome to %@" = "ยินดีต้อนรับสู่ %@";
+"Let %@ keep your screenshots?" = "ให้ %@ เก็บ screenshot ไหม?";
+"%@ can only show screenshots in its own folder (~/Pictures/%@), so it saves your Mac's screenshots there, and turns off the Mac's thumbnail so they land at once. Turn it off in Settings, or quit the app, and your old settings return." = "%@ แสดงได้เฉพาะภาพในโฟลเดอร์ของมัน (~/Pictures/%@) จึงต้องเปลี่ยนที่เก็บ screenshot ของ Mac มาไว้ที่นี่ และปิดรูปเล็กของ Mac เพื่อให้ภาพเข้าทันที เปลี่ยนกลับได้ตลอดในหน้าตั้งค่า และเมื่อปิดแอป ค่าเดิมจะกลับมา";
+"Every screenshot in one window. Bring it up, drag one out, or clear them away from the keyboard." = "เก็บ screenshot ทุกภาพไว้ในหน้าต่างเดียว เรียกดู ลากไปใช้ หรือลบทิ้งได้ด้วยคีย์บอร์ด";
+"Keep My Current Folder" = "ใช้ที่เดิมไว้ก่อน";
+"Keep Screenshots in %@" = "ใช้ %@ เก็บภาพ";
+"Keep your current folder?" = "ใช้ที่เดิมใช่ไหม?";
+"Then %@ can't see new screenshots, and its window stays empty until you turn this on in Settings." = "ถ้าใช้ที่เดิม %1$@ จะมองไม่เห็นภาพใหม่ และหน้าต่าง %1$@ จะว่างตลอด จนกว่าจะเปิดใช้ในหน้าตั้งค่า";
+"Keep Current Folder" = "ใช้ที่เดิมต่อ";
+"Recommended" = "แนะนำ";
+"✓ No thumbnail" = "✓ ไม่แสดงรูปเล็ก";
+"No thumbnail at all" = "ไม่แสดงรูปเล็กเลย";
+"Choose the thumbnail after a capture" = "เลือกรูปเล็กหลังแคป";
+"The small preview that pops up in the corner after ⇧⌘4." = "รูปเล็กที่เด้งขึ้นที่มุมจอหลังกด ⇧⌘4";
+"You can change this later in Settings." = "เปลี่ยนได้ทีหลังในหน้าตั้งค่า";
+"Back" = "ย้อนกลับ";
+"Next" = "ถัดไป";
+"Try taking a screenshot" = "ลองแคปจอดู";
+"Press them together, then drag over any part of the screen." = "กดพร้อมกัน แล้วลากคลุมส่วนไหนของจอก็ได้";
+"Got it! This one is in %@ now." = "เจอแล้ว! ภาพนี้อยู่ใน %@ แล้ว";
+"Waiting for a screenshot…" = "รอภาพ…";
+"With the Mac's thumbnail, it arrives about 5 seconds later. Swipe the thumbnail away to save it now." = "รูปเล็กของ Mac ทำให้ภาพเข้าช้าราว 5 วินาที ปัดรูปเล็กทิ้งเพื่อให้เข้าทันที";
+"Skip" = "ข้าม";
+"Opens the %@ window any time. Try it now." = "กดเพื่อเปิดหน้าต่าง %@ ได้ทุกเมื่อ ลองกดดูก็ได้";
+"Another app uses this shortcut, so it can't open %@." = "มีแอปอื่นใช้ปุ่มนี้อยู่ เลยเปิดด้วยปุ่มนี้ไม่ได้";
+"Change Shortcut…" = "เปลี่ยนปุ่มลัด…";
+"Or click this icon in the menu bar at the top right of the screen." = "หรือคลิกไอคอนนี้บนแถบเมนูด้านบนขวาของจอ";
+"%@ isn't keeping screenshots yet. Turn it on in Settings or from the %@ window." = "%@ ยังไม่ได้เก็บภาพ เปิดได้ในหน้าตั้งค่า หรือจากหน้าต่าง %@";
+"Open %@ automatically at login" = "เปิด %@ อัตโนมัติตอนเข้าเครื่อง";
+"Move the app to the Applications folder first to open it at login." = "ย้ายแอปไปไว้ในโฟลเดอร์ Applications ก่อน ถึงจะเปิดอัตโนมัติได้";
+"macOS needs your OK first: turn on %@ in System Settings → General → Login Items." = "macOS ต้องให้คุณอนุญาตก่อน เปิด %@ ใน System Settings → General → Login Items";
+"Open System Settings" = "เปิด System Settings";
+"Check for updates automatically" = "ตรวจหาอัปเดตอัตโนมัติ";
+" and " = " และ ";
+"Import the %lld screenshots already in %@" = "นำเข้า %lld ไฟล์ที่ Mac แคปไว้จาก %@";
+"You're all set" = "พร้อมใช้แล้ว";
+"Start Using %@" = "เริ่มใช้งาน";
+
+/* Panel.swift */
+"1 shot" = "1 รูป";
+"%lld shots" = "%lld รูป";
+"Drag out to use · ⌘/⇧-click to pick several · ⌫ delete · Esc close" = "ลากออกเพื่อใช้ · ⌘/⇧ คลิกเลือกหลายรูป · ⌫ ลบ · Esc ปิด";
+"No screenshots yet\nPress ⇧⌘4 to take one" = "ยังไม่มีภาพ\nกด ⇧⌘4 เพื่อถ่ายหน้าจอ";
+"%@ isn't keeping screenshots yet\nNew ones still go to their old folder, so they don't show here" = "%@ ยังไม่ได้เก็บภาพ\nscreenshot ใหม่ยังไปที่เดิม จึงไม่ขึ้นที่นี่";
+"Show folder in Finder" = "เปิดโฟลเดอร์ใน Finder";
+"Settings (⌘,)" = "ตั้งค่า (⌘,)";
+"Delete all screenshots" = "ลบรูปทั้งหมด";
+"Import %lld from %@" = "นำเข้า %lld ไฟล์จาก %@";
+"Move the screenshots your Mac left in %@ here" = "ย้าย screenshot ที่ Mac แคปไว้ใน %@ มาไว้ที่นี่";
+"Delete all %lld screenshots? (moved to the Trash)" = "ลบรูปทั้งหมด %lld รูป? (ย้ายไปถังขยะ กู้คืนได้)";
+"Delete All" = "ลบทั้งหมด";
+"Import %lld from %@? (moved here; only your Mac's captures)" = "นำเข้า %lld ไฟล์จาก %@? (ย้ายมาที่นี่ เฉพาะที่ Mac แคปไว้)";
+"Import" = "นำเข้า";
+"Moved %lld of %lld" = "ย้ายได้ %lld จาก %lld ไฟล์";
+"OK" = "ตกลง";
+"Cancel" = "ยกเลิก";
+
+/* Prefs.swift */
+"%@'s" = "ของ %@";
+"macOS" = "ของ macOS";
+"None" = "ไม่แสดง";
+"Shows in the bottom-right of the screen the mouse is on. The file is saved right away. Click to mark it up or trim a recording; right-click for more." = "ขึ้นที่มุมขวาล่างของจอที่เมาส์อยู่ ไฟล์เข้าทันที คลิกเพื่อขีดเขียน (Markup) หรือตัดวิดีโอ คลิกขวาดูตัวเลือกอื่น";
+"The Mac's own thumbnail. The file reaches %@ only after the thumbnail goes away (about 5 seconds, or swipe it away to save now). macOS may not show it for captures on a second display." = "รูปเล็กของ Mac เอง ไฟล์จะเข้า %@ หลังรูปเล็กหายไป (ราว 5 วินาที หรือปัดออกเพื่อให้เข้าทันที) และ macOS อาจไม่แสดงรูปเล็กเมื่อแคปจากจอที่สอง";
+"No thumbnail. The file is saved right away." = "ไม่มีรูปเล็ก ไฟล์เข้าทันที";
+"Lands in %@ instantly. Drag it into an app, click to mark it up or trim a recording, right-click for more." = "ภาพเข้า %@ ทันที ลากไปใช้ได้เลย คลิกเพื่อขีดเขียน (Markup) หรือตัดวิดีโอ คลิกขวาดูตัวเลือกอื่น";
+"The Mac's own, as you know it." = "หน้าตาแบบเดิมของ Mac ที่คุ้นเคย";
+"Nothing pops up. Lands right away." = "ไม่มีอะไรเด้งขึ้นมา ภาพเข้าทันที";
+"Lands about 5 seconds later, or once you swipe it away. May not show on a second display." = "ภาพเข้าช้าราว 5 วินาที หรือจนกว่าจะปัดรูปเล็กทิ้ง และอาจไม่ขึ้นเมื่อแคปจากจอที่สอง";
+"No sign the capture worked." = "ไม่เห็นว่าแคปติดหรือยัง";
+"Off" = "ปิด";
+"Same as ⌘⇧3 (whole screen)" = "แทน ⌘⇧3 (ทั้งจอ)";
+"Same as ⌘⇧4 (select an area)" = "แทน ⌘⇧4 (เลือกพื้นที่)";
+"Same as ⌘⇧5 (toolbar)" = "แทน ⌘⇧5 (แถบเครื่องมือ)";
+
+/* SettingsWindow.swift */
+"Press keys…" = "กดปุ่มที่ต้องการ…";
+"%@ Settings" = "ตั้งค่า %@";
+"%@ is already in use. Try another." = "ปุ่ม %@ ถูกใช้อยู่แล้ว ลองปุ่มอื่น";
+"Default" = "ค่าเริ่มต้น";
+"Needs Screen Recording permission in System Settings. You may have to allow it again after %@ updates." = "ต้องอนุญาต Screen Recording ใน System Settings และอาจต้องอนุญาตใหม่หลังอัปเดต %@";
+"Keep screenshots in %@" = "เก็บ screenshot ไว้ที่ %@";
+"Screenshots go to ~/Pictures/%@.\nUntick, or quit the app, to restore the Mac's original settings." = "ภาพไปที่ ~/Pictures/%@\nเอาติ๊กออกหรือออกจากแอป จะคืนค่าเดิมของ Mac";
+"Thumbnail after capture" = "รูปเล็กหลังถ่าย";
+"Show a larger preview when hovering a shot" = "แสดงภาพใหญ่เมื่อชี้เมาส์ค้างบนรูป";
+"Open at login" = "เปิดอัตโนมัติตอนเข้าเครื่อง";
+"Show icon in the menu bar" = "แสดงไอคอนบนแถบเมนูด้านบน";
+"If hidden, open Settings from the gear button in the %@ window, or press ⌘," = "ถ้าซ่อน เปิดตั้งค่าได้จากปุ่มเฟือง ⚙ ในหน้าต่าง %@ หรือกด ⌘,";
+"Check Now" = "ตรวจเดี๋ยวนี้";
+"Version %@" = "เวอร์ชัน %@";
+"Quit %@" = "ออกจาก %@";
+"Show Welcome Again" = "แสดงหน้าแนะนำอีกครั้ง";
+"Open shortcut" = "คีย์ลัดเปิดหน้าต่าง";
+"Four-finger tap" = "แตะ 4 นิ้วบนแทร็กแพด";
+"Language" = "ภาษา";
+"Screenshots" = "Screenshot";
+"Panel" = "หน้าต่าง";
+"Menu bar" = "แถบเมนู";
+"Updates" = "อัปเดต";
+"⇧⌘Space is already in use." = "ปุ่ม ⇧⌘Space ถูกใช้อยู่แล้ว";
+
+/* TapTrigger.swift */
+"%@ needs permission to record the screen" = "ต้องอนุญาตให้ %@ บันทึกหน้าจอก่อน";
+"Turn on %@ under Screen Recording, then reopen the app. If it's already on (for example after an update), remove it with the − button and add it again." = "เปิด %@ ในหน้า Screen Recording แล้วเปิดแอปใหม่ ถ้าเปิดไว้อยู่แล้ว (เช่น หลังอัปเดต) ให้ลบออกด้วยปุ่ม − แล้วเพิ่มใหม่";
+
+/* VideoTrim.swift */
+"Saving…" = "กำลังบันทึก…";
+
+/* main.swift */
+"Can't use %@" = "ใช้ปุ่ม %@ ไม่ได้";
+"Another app is using it. You can change it in Settings." = "มีแอปอื่นใช้ปุ่มนี้อยู่ เปลี่ยนได้ในหน้าตั้งค่า";
+"Open Settings" = "เปิดตั้งค่า";
+"Open %@" = "เปิด %@";
+"Show Folder in Finder" = "เปิดโฟลเดอร์ใน Finder";
+"Check for Updates…" = "ตรวจหาอัปเดต…";
+"Settings…" = "ตั้งค่า…";
+"Quit" = "ออก";

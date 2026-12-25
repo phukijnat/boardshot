@@ -1,4 +1,4 @@
-// Draws the background of the .dmg window (install steps in Thai + English)
+// Draws the background of the .dmg window (install steps)
 // and writes Resources/dmg-background.tiff (1x + 2x).
 // Run from the repo root: swift tools/make_dmg_background.swift
 //
@@ -54,7 +54,7 @@ func render(scale: CGFloat) -> NSBitmapImageRep {
     }
 
     // Step 1: arrow between the two icons
-    text("① ลากไปที่ Applications  ·  Drag to Applications", 0, 36, W, size: 13, weight: .semibold,
+    text("① Drag to Applications", 0, 36, W, size: 13, weight: .semibold,
          color: blue, align: .center)
     let a = NSBezierPath()
     a.lineWidth = 4
@@ -81,15 +81,11 @@ func render(scale: CGFloat) -> NSBitmapImageRep {
     spot.fill()
 
     let x = box.minX + 18, w: CGFloat = 430
-    text("② เปิดแอปครั้งแรก ถ้าขึ้นว่า “Not Opened”", x, 252, w, size: 14, weight: .semibold)
-    text("If macOS says “Boardshot” Not Opened the first time:", x, 273, w, size: 11.5, color: muted)
-    text("1. กด Done  (อย่ากด Move to Trash)", x, 302, w, size: 13, weight: .semibold, color: warn)
-    text("    Click Done, not Move to Trash", x, 320, w, size: 11.5, color: muted)
-    text("2. ดับเบิลคลิก Open Anyway ทางขวา  →", x, 346, w, size: 13, weight: .semibold, color: blue)
-    text("    Double-click Open Anyway on the right", x, 364, w, size: 11.5, color: muted)
-    text("3. เลื่อนลงล่างสุด แล้วกด Open Anyway", x, 390, w, size: 13, weight: .semibold)
-    text("    Scroll to the bottom and click Open Anyway", x, 408, w, size: 11.5, color: muted)
-    text("ทำครั้งเดียว อัปเดตจากในแอปไม่ต้องทำอีก  ·  Only once; in-app updates skip this.", x, 438, W - 84,
+    text("② If macOS says “Boardshot” Not Opened the first time:", x, 254, w, size: 14, weight: .semibold)
+    text("1. Click Done, not Move to Trash", x, 302, w, size: 13, weight: .semibold, color: warn)
+    text("2. Double-click Open Anyway on the right  →", x, 346, w, size: 13, weight: .semibold, color: blue)
+    text("3. Scroll to the bottom and click Open Anyway", x, 390, w, size: 13, weight: .semibold)
+    text("Only once; in-app updates skip this.", x, 438, W - 84,
          size: 11, color: muted)
 
     NSGraphicsContext.restoreGraphicsState()

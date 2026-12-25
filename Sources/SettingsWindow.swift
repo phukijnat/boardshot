@@ -12,7 +12,7 @@ final class ShortcutRecorder: NSButton {
 
     func start() {
         recording = true
-        title = tr("กดปุ่มที่ต้องการ…", "Press keys…")
+        title = tr("Press keys…")
         window?.makeFirstResponder(self)
         onStart?()
     }
@@ -96,7 +96,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     private func rebuild() {
         guard let window else { return }
-        window.title = tr("ตั้งค่า \(AppInfo.name)", "\(AppInfo.name) Settings")
+        window.title = tr("\(AppInfo.name) Settings")
 
         // Shortcut
         recorder.bezelStyle = .rounded
@@ -118,11 +118,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
                 self.errorLabel.stringValue = ""
                 return true
             }
-            self.errorLabel.stringValue = tr("ปุ่ม \(s.display) ถูกใช้อยู่แล้ว ลองปุ่มอื่น",
-                                             "\(s.display) is already in use. Try another.")
+            self.errorLabel.stringValue = tr("\(s.display) is already in use. Try another.")
             return false
         }
-        let resetBtn = NSButton(title: tr("ค่าเริ่มต้น", "Default"), target: self, action: #selector(resetShortcut))
+        let resetBtn = NSButton(title: tr("Default"), target: self, action: #selector(resetShortcut))
         resetBtn.bezelStyle = .rounded
         errorLabel.textColor = .systemRed
         errorLabel.font = .systemFont(ofSize: 11)
@@ -133,26 +132,43 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         shortcutCol.alignment = .leading
         shortcutCol.spacing = 4
 
+        // Four-finger tap
+        let tapPopup = NSPopUpButton()
+        for c in TapCapture.allCases { tapPopup.addItem(withTitle: c.title) }
+        tapPopup.selectItem(at: TapCapture.allCases.firstIndex(of: Prefs.tapCapture) ?? 0)
+        tapPopup.target = self
+        tapPopup.action = #selector(tapCaptureChanged(_:))
+        tapPopup.isEnabled = TapTrigger.shared.isAvailable
+        let tapCol = NSStackView(views: [tapPopup])
+        tapCol.orientation = .vertical
+        tapCol.alignment = .leading
+        tapCol.spacing = 4
+        if Prefs.tapCapture.needsPermission {
+            let tapNote = NSTextField(wrappingLabelWithString: tr("Needs Screen Recording permission in System Settings. You may have to allow it again after \(AppInfo.name) updates."))
+            tapNote.font = .systemFont(ofSize: 11)
+            tapNote.textColor = .secondaryLabelColor
+            tapNote.preferredMaxLayoutWidth = 320
+            tapCol.addArrangedSubview(tapNote)
+        }
+
         // Language
         let langPopup = NSPopUpButton()
-        for l in Lang.allCases { langPopup.addItem(withTitle: l.label) }
-        langPopup.selectItem(at: Lang.allCases.firstIndex(of: Prefs.lang) ?? 0)
+        for l in Lang.available { langPopup.addItem(withTitle: Lang.label(l)) }
+        langPopup.selectItem(at: Lang.available.firstIndex(of: Prefs.lang) ?? 0)
         langPopup.target = self
         langPopup.action = #selector(langChanged(_:))
 
         // Manage screenshots
-        let manage = NSButton(checkboxWithTitle: tr("เก็บ screenshot ไว้ที่ \(AppInfo.name)", "Keep screenshots in \(AppInfo.name)"),
+        let manage = NSButton(checkboxWithTitle: tr("Keep screenshots in \(AppInfo.name)"),
                               target: self, action: #selector(manageChanged(_:)))
         manage.state = Prefs.manageScreenshots ? .on : .off
-        let manageNote = NSTextField(wrappingLabelWithString: tr(
-            "ภาพไปที่ ~/Pictures/\(AppInfo.name)\nเอาติ๊กออกหรือออกจากแอป จะคืนค่าเดิมของ Mac",
-            "Screenshots go to ~/Pictures/\(AppInfo.name).\nUntick, or quit the app, to restore the Mac's original settings."))
+        let manageNote = NSTextField(wrappingLabelWithString: tr("Screenshots go to ~/Pictures/\(AppInfo.name).\nUntick, or quit the app, to restore the Mac's original settings."))
         manageNote.font = .systemFont(ofSize: 11)
         manageNote.textColor = .secondaryLabelColor
         manageNote.preferredMaxLayoutWidth = 320
 
         // Thumbnail after capture
-        let thumbLabel = NSTextField(labelWithString: tr("รูปเล็กหลังถ่าย", "Thumbnail after capture"))
+        let thumbLabel = NSTextField(labelWithString: tr("Thumbnail after capture"))
         let thumbPopup = NSPopUpButton()
         for s in ThumbStyle.allCases { thumbPopup.addItem(withTitle: s.title) }
         thumbPopup.selectItem(at: ThumbStyle.allCases.firstIndex(of: Prefs.thumbStyle) ?? 0)
@@ -173,23 +189,20 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         manageCol.spacing = 4
 
         // Hover preview
-        let hoverPreview = NSButton(checkboxWithTitle: tr("แสดงภาพใหญ่เมื่อชี้เมาส์ค้างบนรูป",
-                                                          "Show a larger preview when hovering a shot"),
+        let hoverPreview = NSButton(checkboxWithTitle: tr("Show a larger preview when hovering a shot"),
                                     target: self, action: #selector(hoverPreviewChanged(_:)))
         hoverPreview.state = Prefs.showHoverPreview ? .on : .off
 
         // Login
-        let login = NSButton(checkboxWithTitle: tr("เปิดอัตโนมัติตอนเข้าเครื่อง", "Open at login"),
+        let login = NSButton(checkboxWithTitle: tr("Open at login"),
                              target: self, action: #selector(loginChanged(_:)))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
 
         // Menu bar icon
-        let menuBar = NSButton(checkboxWithTitle: tr("แสดงไอคอนบนแถบเมนูด้านบน", "Show icon in the menu bar"),
+        let menuBar = NSButton(checkboxWithTitle: tr("Show icon in the menu bar"),
                                target: self, action: #selector(menuBarChanged(_:)))
         menuBar.state = Prefs.showMenuBarIcon ? .on : .off
-        let menuBarNote = NSTextField(wrappingLabelWithString: tr(
-            "ถ้าซ่อน เปิดตั้งค่าได้จากปุ่มเฟือง ⚙ ในหน้าต่าง \(AppInfo.name) หรือกด ⌘,",
-            "If hidden, open Settings from the gear button in the \(AppInfo.name) window, or press ⌘,"))
+        let menuBarNote = NSTextField(wrappingLabelWithString: tr("If hidden, open Settings from the gear button in the \(AppInfo.name) window, or press ⌘,"))
         menuBarNote.font = .systemFont(ofSize: 11)
         menuBarNote.textColor = .secondaryLabelColor
         menuBarNote.preferredMaxLayoutWidth = 320
@@ -199,13 +212,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         menuBarCol.spacing = 4
 
         // Updates
-        let autoUpdate = NSButton(checkboxWithTitle: tr("ตรวจหาอัปเดตอัตโนมัติ", "Check for updates automatically"),
+        let autoUpdate = NSButton(checkboxWithTitle: tr("Check for updates automatically"),
                                   target: self, action: #selector(autoUpdateChanged(_:)))
         autoUpdate.state = Updater.shared.automaticallyChecks ? .on : .off
-        let checkBtn = NSButton(title: tr("ตรวจเดี๋ยวนี้", "Check Now"),
+        let checkBtn = NSButton(title: tr("Check Now"),
                                 target: Updater.shared, action: #selector(Updater.checkForUpdates))
         checkBtn.bezelStyle = .rounded
-        let versionLabel = NSTextField(labelWithString: tr("เวอร์ชัน \(AppInfo.version)", "Version \(AppInfo.version)"))
+        let versionLabel = NSTextField(labelWithString: tr("Version \(AppInfo.version)"))
         versionLabel.font = .systemFont(ofSize: 11)
         versionLabel.textColor = .secondaryLabelColor
         let checkRow = NSStackView(views: [checkBtn, versionLabel])
@@ -217,10 +230,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         autoUpdate.isEnabled = Updater.shared.isConfigured
         checkBtn.isEnabled = Updater.shared.isConfigured
 
-        let quitBtn = NSButton(title: tr("ออกจาก \(AppInfo.name)", "Quit \(AppInfo.name)"),
+        let quitBtn = NSButton(title: tr("Quit \(AppInfo.name)"),
                                target: self, action: #selector(quitClicked))
         quitBtn.bezelStyle = .rounded
-        let welcomeBtn = NSButton(title: tr("แสดงหน้าแนะนำอีกครั้ง", "Show Welcome Again"),
+        let welcomeBtn = NSButton(title: tr("Show Welcome Again"),
                                   target: self, action: #selector(welcomeClicked))
         welcomeBtn.bezelStyle = .rounded
         let bottomRow = NSStackView(views: [welcomeBtn, quitBtn])
@@ -232,19 +245,21 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             return l
         }
         let grid = NSGridView(views: [
-            [label(tr("คีย์ลัดเปิดหน้าต่าง", "Open shortcut")), shortcutCol],
-            [label(tr("ภาษา", "Language")), langPopup],
-            [label(tr("Screenshot", "Screenshots")), manageCol],
-            [label(tr("หน้าต่าง", "Panel")), hoverPreview],
+            [label(tr("Open shortcut")), shortcutCol],
+            [label(tr("Four-finger tap")), tapCol],
+            [label(tr("Language")), langPopup],
+            [label(tr("Screenshots")), manageCol],
+            [label(tr("Panel")), hoverPreview],
             [NSGridCell.emptyContentView, login],
-            [label(tr("แถบเมนู", "Menu bar")), menuBarCol],
-            [label(tr("อัปเดต", "Updates")), updateCol],
+            [label(tr("Menu bar")), menuBarCol],
+            [label(tr("Updates")), updateCol],
             [NSGridCell.emptyContentView, bottomRow],
         ])
         grid.rowSpacing = 16
         grid.columnSpacing = 12
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
+        grid.cell(for: langPopup)?.row?.isHidden = Lang.available.count < 2
         for r in 0..<grid.numberOfRows { grid.row(at: r).yPlacement = .top }
 
         let container = NSView()
@@ -268,14 +283,14 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             Prefs.shortcut = .standard
             errorLabel.stringValue = ""
         } else {
-            errorLabel.stringValue = tr("ปุ่ม ⇧⌘Space ถูกใช้อยู่แล้ว", "⇧⌘Space is already in use.")
+            errorLabel.stringValue = tr("⇧⌘Space is already in use.")
             restoreHotKey()
             recorder.stop(showing: Prefs.shortcut)
         }
     }
 
     @objc private func langChanged(_ sender: NSPopUpButton) {
-        Prefs.lang = Lang.allCases[sender.indexOfSelectedItem]
+        Prefs.lang = Lang.available[sender.indexOfSelectedItem]
     }
 
     @objc private func manageChanged(_ sender: NSButton) {
@@ -286,6 +301,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     @objc private func thumbStyleChanged(_ sender: NSPopUpButton) {
         Prefs.thumbStyle = ThumbStyle.allCases[sender.indexOfSelectedItem]
         onManageChanged?()   // writes the system `show-thumbnail` setting
+    }
+
+    @objc private func tapCaptureChanged(_ sender: NSPopUpButton) {
+        Prefs.tapCapture = TapCapture.allCases[sender.indexOfSelectedItem]
+        if Prefs.tapCapture.needsPermission { CGRequestScreenCaptureAccess() }   // asks only if not decided yet
     }
 
     @objc private func hoverPreviewChanged(_ sender: NSButton) {

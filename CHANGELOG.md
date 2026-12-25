@@ -2,6 +2,11 @@
 
 `release.sh` turns the bullet list under each version into the release notes users see in the update window.
 
+## 0.5.0
+
+- Take a screenshot by tapping the trackpad with four fingers. Choose in Settings whether the tap works like ⌘⇧3, ⌘⇧4 or ⌘⇧5; it is off until you do. The first two need Screen Recording permission for the tap. The keyboard shortcuts work as before.
+- Boardshot is now in English only; the Thai interface is gone for now.
+
 ## 0.4.1
 
 - Fixed: ⇧-clicking a screenshot in the Boardshot window added just that one, like ⌘-click. It now selects every screenshot from the one you last clicked to the one you ⇧-click, like in Finder.

@@ -47,6 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         HotKey.shared.action = { [weak self] in self?.panel.toggle() }
         let ok = HotKey.shared.register(Prefs.shortcut)
+        TapTrigger.shared.action = { Capture.run(Prefs.tapCapture) }
+        TapTrigger.shared.setEnabled(Prefs.tapCapture != .off)
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = MenuBarIcon.make()
@@ -89,11 +91,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             showOnboarding(shortcutWorks: ok)   // says so there if the shortcut is taken
         } else if !ok {
             let a = NSAlert()
-            a.messageText = tr("ใช้ปุ่ม \(Prefs.shortcut.display) ไม่ได้", "Can't use \(Prefs.shortcut.display)")
-            a.informativeText = tr("มีแอปอื่นใช้ปุ่มนี้อยู่ เปลี่ยนได้ในหน้าตั้งค่า",
-                                   "Another app is using it. You can change it in Settings.")
-            a.addButton(withTitle: tr("เปิดตั้งค่า", "Open Settings"))
-            a.addButton(withTitle: tr("ปิด", "Close"))
+            a.messageText = tr("Can't use \(Prefs.shortcut.display)")
+            a.informativeText = tr("Another app is using it. You can change it in Settings.")
+            a.addButton(withTitle: tr("Open Settings"))
+            a.addButton(withTitle: tr("Close"))
             if a.runModal() == .alertFirstButtonReturn { settings.show() }
         }
     }
@@ -188,31 +189,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         else { ScreencaptureSettings.restore() }
     }
 
-    @objc private func prefsChanged() { rebuildMenu() }
+    @objc private func prefsChanged() {
+        rebuildMenu()
+        TapTrigger.shared.setEnabled(Prefs.tapCapture != .off)
+    }
 
     // MARK: Menu bar
 
     private func rebuildMenu() {
         let menu = NSMenu()
-        let open = NSMenuItem(title: tr("เปิด \(AppInfo.name)", "Open \(AppInfo.name)"),
+        let open = NSMenuItem(title: tr("Open \(AppInfo.name)"),
                               action: #selector(openPanel), keyEquivalent: "")
         if let (key, mods) = Prefs.shortcut.menuKey {
             open.keyEquivalent = key
             open.keyEquivalentModifierMask = mods
         }
         menu.addItem(open)
-        menu.addItem(NSMenuItem(title: tr("เปิดโฟลเดอร์ใน Finder", "Show Folder in Finder"),
+        menu.addItem(NSMenuItem(title: tr("Show Folder in Finder"),
                                 action: #selector(openFolder), keyEquivalent: ""))
-        let update = NSMenuItem(title: tr("ตรวจหาอัปเดต…", "Check for Updates…"),
+        let update = NSMenuItem(title: tr("Check for Updates…"),
                                 action: #selector(Updater.checkForUpdates), keyEquivalent: "")
         menu.addItem(.separator())
         if Updater.shared.isConfigured { menu.addItem(update) }
         // Selector name matters: macOS 26 adds a gear icon to items whose
         // action is named like "openSettings", so avoid that name.
-        menu.addItem(NSMenuItem(title: tr("ตั้งค่า…", "Settings…"),
+        menu.addItem(NSMenuItem(title: tr("Settings…"),
                                 action: #selector(showPrefsWindow), keyEquivalent: ","))
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: tr("ออก", "Quit"), action: #selector(quit), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: tr("Quit"), action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items { item.target = self }
         update.target = Updater.shared
         statusItem.menu = menu
