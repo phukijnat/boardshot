@@ -9,8 +9,9 @@ final class Updater: NSObject {
     // Started by start(), not here: on a first run, Sparkle would otherwise ask
     // "Check for updates automatically?" on top of the welcome window, which
     // asks the same in the user's language.
-    private let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main,
-                                     userDriver: UpdateWindow(), delegate: nil)
+    private let window = UpdateWindow()
+    private lazy var updater = SPUUpdater(hostBundle: .main, applicationBundle: .main,
+                                          userDriver: window, delegate: nil)
 
     /// False when the build has no signing key yet (Sparkle would refuse updates).
     var isConfigured: Bool {
@@ -30,6 +31,9 @@ final class Updater: NSObject {
         get { updater.automaticallyChecksForUpdates }
         set { updater.automaticallyChecksForUpdates = newValue }
     }
+
+    /// After an update the app comes back with only its menu bar icon, so say it worked.
+    func showUpdated() { window.showUpdated() }
 
     @objc func checkForUpdates() {
         start()

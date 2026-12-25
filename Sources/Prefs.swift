@@ -268,6 +268,16 @@ enum Prefs {
         return true
     }
 
+    /// Notes the version now running; true on the first launch after an update.
+    /// 0.5.0 and earlier noted nothing, so no note counts as an update too:
+    /// ask only when this is not a first run.
+    static func noteVersion(_ now: String = AppInfo.version) -> Bool {
+        let last = d.string(forKey: "lastVersion")
+        d.set(now, forKey: "lastVersion")
+        guard let last else { return true }
+        return now.compare(last, options: .numeric) == .orderedDescending
+    }
+
     private static func changed() {
         NotificationCenter.default.post(name: .prefsChanged, object: nil)
     }

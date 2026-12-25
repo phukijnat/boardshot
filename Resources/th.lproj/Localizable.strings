@@ -150,5 +150,6 @@
 "Downloading version %@…" = "กำลังดาวน์โหลดเวอร์ชัน %@…";
 "Downloading version %@… %@" = "กำลังดาวน์โหลดเวอร์ชัน %@… %@";
 "Getting version %@ ready…" = "กำลังเตรียมเวอร์ชัน %@…";
+"Updated to version %@. %@ is running in the menu bar." = "อัปเดตเป็นเวอร์ชัน %@ แล้ว %@ อยู่บนแถบเมนู";
 "Installing. %@ will restart." = "กำลังติดตั้ง %@ จะเปิดใหม่เอง";
 "You're up to date. Version %@ is the newest." = "ใช้เวอร์ชันล่าสุดอยู่แล้ว (%@)";

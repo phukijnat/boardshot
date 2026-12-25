@@ -15,8 +15,35 @@ final class UpdateWindow: NSObject, SPUUserDriver {
     private var expected: UInt64 = 0
     private var received: UInt64 = 0
     private var actions: [() -> Void] = []
+    private var closing: Timer?
 
     var windowNumber: Int { window?.windowNumber ?? 0 }
+
+    /// Shown once after an update. Leaves the keyboard with the app in use and
+    /// closes by itself, but not under the pointer or while VoiceOver is on.
+    func showUpdated() {
+        newVersion = ""
+        notes = ""
+        present(tr("Updated to version \(AppInfo.version). \(AppInfo.name) is running in the menu bar."), badge: .done,
+                primary: (tr("OK"), { [weak self] in self?.dismissUpdateInstallation() }),
+                whatsNew: #selector(openReleasePage))
+        window?.orderFrontRegardless()
+        guard !NSWorkspace.shared.isVoiceOverEnabled else { return }
+        closeSoon(after: 8)
+    }
+
+    private func closeSoon(after seconds: TimeInterval) {
+        closing = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
+            guard let self, let window = self.window else { return }
+            if window.frame.contains(NSEvent.mouseLocation) { self.closeSoon(after: 2) } else { self.dismissUpdateInstallation() }
+        }
+    }
+
+    @objc private func openReleasePage() {
+        if let url = URL(string: "https://github.com/phukijnat/boardshot/releases/tag/v\(AppInfo.version)") {
+            NSWorkspace.shared.open(url)
+        }
+    }
 
     // MARK: SPUUserDriver
 
@@ -44,7 +71,7 @@ final class UpdateWindow: NSObject, SPUUserDriver {
                 reply(.install)
             }
         }
-        present(tr("Version \(newVersion) is available. You have \(Self.current)."), badge: .update,
+        present(tr("Version \(newVersion) is available. You have \(AppInfo.version)."), badge: .update,
                 primary: (tr("Update"), update),
                 links: [(tr("Later"), { reply(.dismiss) }), (tr("Skip This Version"), { reply(.skip) })])
         // A scheduled check shows the window without taking the keyboard from the app in use.
@@ -59,7 +86,7 @@ final class UpdateWindow: NSObject, SPUUserDriver {
         let reason = (e.userInfo[SPUNoUpdateFoundReasonKey] as? NSNumber)
             .flatMap { SPUNoUpdateFoundReason(rawValue: OSStatus($0.intValue)) }
         let latest = reason == .onLatestVersion || reason == .onNewerThanLatestVersion
-        present(latest ? tr("You're up to date. Version \(Self.current) is the newest.") : Self.message(e),
+        present(latest ? tr("You're up to date. Version \(AppInfo.version) is the newest.") : Self.message(e),
                 badge: latest ? .done : .problem, primary: (tr("OK"), acknowledgement))
         focus()
     }
@@ -109,6 +136,7 @@ final class UpdateWindow: NSObject, SPUUserDriver {
     func showUpdateInFocus() { focus() }
 
     func dismissUpdateInstallation() {
+        closing?.invalidate()
         actions = []
         window?.close()
         window = nil
@@ -117,7 +145,9 @@ final class UpdateWindow: NSObject, SPUUserDriver {
     // MARK: Layout
 
     private func present(_ message: String, spinning: Bool = false, badge: Badge = .none,
-                         primary: (String, () -> Void)? = nil, links: [(String, () -> Void)] = []) {
+                         primary: (String, () -> Void)? = nil, links: [(String, () -> Void)] = [],
+                         whatsNew: Selector? = nil) {
+        closing?.invalidate()
         let icon = NSImageView(image: NSApp.applicationIconImage ?? NSImage())
         icon.imageScaling = .scaleProportionallyUpOrDown
         icon.setAccessibilityElement(false)
@@ -194,9 +224,9 @@ final class UpdateWindow: NSObject, SPUUserDriver {
             column.topAnchor.constraint(equalTo: root.topAnchor, constant: 34),
             column.centerXAnchor.constraint(equalTo: root.centerXAnchor),
         ])
-        if !notes.isEmpty {
+        if let whatsNew = whatsNew ?? (notes.isEmpty ? nil : #selector(showNotes(_:))) {
             let log = NSButton.tool("list.bullet.rectangle", title: tr("What's New"),
-                                    target: self, action: #selector(showNotes(_:)))
+                                    target: self, action: whatsNew)
             log.controlSize = .regular
             log.font = .systemFont(ofSize: 12, weight: .medium)
             log.translatesAutoresizingMaskIntoConstraints = false
@@ -260,7 +290,7 @@ final class UpdateWindow: NSObject, SPUUserDriver {
     }
 
     private func versions() -> NSView {
-        let old = NSTextField(labelWithString: Self.current)
+        let old = NSTextField(labelWithString: AppInfo.version)
         old.textColor = bodyColor
         let arrow = NSImageView(image: NSImage(systemSymbolName: "arrow.right", accessibilityDescription: nil) ?? NSImage())
         arrow.contentTintColor = .controlAccentColor
@@ -323,10 +353,6 @@ final class UpdateWindow: NSObject, SPUUserDriver {
     }
 
     // MARK: Text
-
-    private static var current: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-    }
 
     private static func message(_ e: NSError) -> String {
         [e.localizedDescription, e.localizedRecoverySuggestion].compactMap { $0 }.joined(separator: " ")

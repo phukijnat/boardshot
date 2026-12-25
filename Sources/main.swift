@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // Decide before Sparkle marks this launch (see needsOnboarding).
         let firstRun = Prefs.needsOnboarding()
+        let updated = Prefs.noteVersion() && !firstRun
 
         store = ShotStore(folder: Self.folder)
         ExitGuard.start()
@@ -97,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             a.addButton(withTitle: tr("Close"))
             if a.runModal() == .alertFirstButtonReturn { panel.openSettings() }
         }
+        if updated { Updater.shared.showUpdated() }
     }
 
     /// With the app gone, the Mac goes back to the user's own screenshot
